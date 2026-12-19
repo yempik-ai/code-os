@@ -1,16 +1,14 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="code-os, il sistema operativo multi-provider per agenti di coding" width="100%" />
+<img src="docs/banner.png" alt="code-os, giardinaggio per ingegneri nell'era degli agenti" width="100%" />
 
 <sub><a href="README.md">English</a> · <b>Italiano</b></sub>
 
 # `code-os`
 
-**Abbiamo lanciato 253 child thread in 14 giorni. Il collo di bottiglia era staging.**
+**Giardinaggio per ingegneri nell'era degli agenti.**
 
-I nostri agenti facevano merge ogni circa sette minuti. Staging impiegava sette-dieci minuti a fare deploy. Abbiamo cancellato cinque deploy in 31 minuti.
-
-Ora gli agenti lavorano in parallelo. Una sola persona o un solo agente gestisce il rilascio.
+DevOps, CI/CD e test-driven development sono nati per la velocità di scrittura umana.
 
 <br>
 
@@ -19,15 +17,23 @@ Ora gli agenti lavorano in parallelo. Una sola persona o un solo agente gestisce
 ![Release](https://img.shields.io/badge/v3.0.0-Dicembre%202026-2D6CDF?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-6B7280?style=for-the-badge)
 
-<sub><b>In produzione, non in slide.</b> · by <a href="https://yempik.com"><b>yempik.</b></a> · curato da <a href="https://www.linkedin.com/in/simone-bova/"><b>Simone Bova</b></a></sub>
+<sub><b>In produzione, non in slide.</b> · built by <a href="https://yempik.com"><b>yempik.</b></a> · curato da <a href="https://simonebova.com"><b>Simone Bova</b></a></sub>
 
 </div>
 
 ---
 
-Questa repository raccoglie le regole rimaste in piedi dopo sei mesi di lavoro quotidiano con Claude Code, OpenAI Codex e Antigravity (Gemini) dentro [T3 Code](https://github.com/pingdotgg/t3code). Documenta cosa abbiamo rimosso, cosa si è rotto in produzione e quali regole abbiamo spostato nel codice per poterle cancellare dai prompt.
+## Perché esiste
 
-Le sessioni e i log originali sono in [`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send): **51 prompt in otto sessioni (36 testuali, 15 con modifiche visibili)** e **253 child thread distinti** su una sola macchina coordinatrice in 14 giorni.
+Quando inizi a sviluppare con agenti AI, TDD spinto e spec-driven development sono l'unico modo per tenere il volante. Con modelli più vecchi come Opus 4.5, una cerimonia rigida impedisce all'agente di andare alla deriva, dimenticare casi limite e riempire la codebase di slop.
+
+Poi il tuo giudizio migliora e i modelli frontier fanno un salto di qualità. Le stesse suite di test e gli stessi loop rigidi che ti hanno salvato sei mesi fa diventano un freno quando Astra, Neon, Fable e Opus 5.5 scrivono codice pulito ed elegante in pochi minuti.
+
+Il vero collo di bottiglia si sposta sullo stack, sulla CI e sulla barra di verifica. Oggi un ingegnere che lavora con agenti frontier passa circa **il 30% del tempo a costruire e il 70% a dimostrare che ciò che ha costruito è corretto**. Fare TDD o SDD alla cieca genera migliaia di test a basso segnale che danno un falso senso di sicurezza mentre soffocano il ciclo di feedback. Un singolo test mirato su un invariante scritto da Fable, Neon o Astra vale diecimila test gonfiati scritti da un modello più vecchio. La [PR di T3 Code che ha cancellato 11.000 test a basso segnale in un colpo solo](https://github.com/pingdotgg/t3code/pull/22557) lo dimostra davanti a tutti.
+
+Cambia il mestiere. Nell'era degli agenti siamo **giardinieri**: potiamo test inutili, cancelliamo regole in prosa da `AGENTS.md` appena tipi o hook garantiscono l'invariante, ritiriamo tool che costano più contesto di quanto rendono e scriviamo prompt abbastanza coraggiosi da mettere in discussione ogni assunto ereditato.
+
+`code-os` raccoglie la disciplina operativa, la policy globale sincronizzata, i workflow multi-provider e i guardrail deterministici che hanno retto il lavoro quotidiano tra Claude Code, OpenAI Codex e Antigravity (Gemini) dentro [T3 Code](https://github.com/pingdotgg/t3code), insieme a tutto ciò che abbiamo potato lungo la strada.
 
 ---
 
@@ -37,12 +43,12 @@ Se un reviewer trova due volte lo stesso stato invalido, cambia il tipo. Se un a
 
 Questo principio adatta la **Trust Pyramid** di Lauren Tan (`@poteto`) ([talk](https://www.youtube.com/watch?v=O_zcc6Xl12g) · [`pstack`](https://github.com/cursor/plugins/tree/main/pstack)): architettura e analisi statica reggono gli invarianti, verifica runtime e controlli formali stanno sopra, la prosa resta il più corta possibile.
 
-Altre quattro regole hanno retto sul campo:
+Altre quattro regole hanno superato la stessa potatura:
 
 1. **Spegni la memoria automatica integrata ovunque.** Le memorie nascoste per singola macchina invecchiano in silenzio e creano verità divergenti tra harness diversi. Disattiva sia Claude Code (`autoMemoryEnabled: false`) sia Codex (`memories = false`). I file versionati in `docs/` (`docs/README.md`, `docs/internals/00-glossary.md`, `docs/operations/`, `docs/archive/`, ispirati a [T3 Code](https://github.com/pingdotgg/t3code)) governano il codice; il vault Obsidian custodisce le decisioni trasversali.
 2. **Una sola policy globale generata per ogni harness.** Modifica un unico `GLOBAL.md` più tre piccoli adapter e lancia `sync.sh` per generare `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` e `~/.gemini/GEMINI.md`, con `--check` per verificare zero drift tra macchine. Collega i nostri nove adattamenti locali di [`t3dotgg/tstack`](https://github.com/t3dotgg/tstack) di Theo Browne (MIT) sia in `~/.claude/skills/` sia in `~/.agents/skills/`.
 3. **Usa un control plane reale al posto della colla in shell.** [T3 Code](https://github.com/pingdotgg/t3code) gestisce Claude Code, Codex e Antigravity fianco a fianco con delega cross-provider nativa, git worktree isolati, anteprima browser condivisa, simulatori mobili e macchine collegate via Tailscale. Il runbook CLI (`codex exec`, `claude -p`) resta solo per chi lavora da terminale, fuori da T3 Code.
-4. **Lavora in parallelo. Affida il rilascio a un solo agente.** Dimostra un primo percorso reale end-to-end prima del fan-out. Mantieni un unico release owner per ambiente condiviso. Limita ogni review cross-family a uno SHA fisso e a un solo recheck sul delta. Traccia per ID worktree, port forward e dev server temporanei per non lasciare nove dev server orfani accesi in cartelle eliminate giorni prima.
+4. **Lavora in parallelo. Affida il rilascio a un solo agente.** Dimostra un primo percorso reale end-to-end prima del fan-out. Mantieni un unico release owner per ambiente condiviso così i merge paralleli non si cancellano i deploy a vicenda. Limita ogni review cross-family a uno SHA fisso e a un solo recheck sul delta, e pulisci worktree, porte e dev server temporanei tracciandoli per ID.
 
 ---
 
@@ -51,6 +57,7 @@ Altre quattro regole hanno retto sul campo:
 | Strumento rimosso | Perché l'abbiamo tolto | Cosa lo sostituisce |
 |---|---|---|
 | **Auto-memory integrata** (Claude + Codex) | Invecchia in silenzio e crea verità divergenti tra macchine e harness. | Disabilitata nelle impostazioni; `docs/` versionati nelle repo più vault Obsidian. |
+| **TDD / SDD rigido sempre attivo** | Rotelle utili sui modelli più vecchi; frena i modelli frontier e produce montagne di test a basso segnale. | Cerimonia a livelli, test mirati sugli invarianti e prove ancorate al commit. |
 | **Wrapper Opus sottile su `codex exec`** | Esisteva solo perché gli script mono-vendor non supportavano figli cross-provider. | Delega nativa in [T3 Code](https://github.com/pingdotgg/t3code) (`codex exec` solo da terminale, fuori da T3 Code). |
 | **GitNexus** | Costo di indice e hook superiore al beneficio con tipi strict e LSP attivi. | Language server nativi (`typescript-lsp`), TypeScript strict e `git grep`. |
 | **Context7 MCP** | Tassa fissa di contesto a ogni turno con segnale altalenante. | Verifica diretta su changelog ufficiali, lockfile e `npm view`. |
@@ -77,7 +84,7 @@ Altre quattro regole hanno retto sul campo:
 
 ## Repository gemello sul campo: `full-send`
 
-Per le sessioni, le configurazioni pronte e gli script dietro `code-os` v3 guarda **[`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send)**: **51 prompt in otto sessioni (36 testuali, 15 con modifiche visibili)** dal bridge Garmin ai cinque deploy di staging cancellati in 31 minuti, fino a una ricerca sintetica portata da 30.016 ms a 11 ms con risultati identici su 7.802 confronti accoppiati e verifica CI mediana ridotta da 543 s a 173 s, con starter T3 Code, generatore di vault vuoto e script di retrospettiva locale.
+Per sessioni reali, configurazioni pronte per T3 Code, un generatore di vault Obsidian vuoto e uno script locale di retrospettiva guarda **[`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send)**.
 
 ---
 
@@ -98,7 +105,7 @@ Per le sessioni, le configurazioni pronte e gli script dietro `code-os` v3 guard
 
 `code-os` fa coppia con [`cowork-os`](https://github.com/yempik-ai/cowork-os) sotto **yempik.**
 
-| | [`cowork-os`](https://github.com/yempik-ai/cowork-os) · [Raffaele Zarrelli](https://raffaelezarrelli.com) | **`code-os`** · [Simone Bova](https://www.linkedin.com/in/simone-bova/) |
+| | [`cowork-os`](https://github.com/yempik-ai/cowork-os) · [Raffaele Zarrelli](https://raffaelezarrelli.com) | **`code-os`** · [Simone Bova](https://simonebova.com) |
 |:--|:--|:--|
 | **Superficie** | Claude **Cowork** | **T3 Code**, **Claude Code**, **Codex**, **Gemini** |
 | **Per chi** | Team business e operations | Ingegneri che portano software in produzione |
@@ -106,6 +113,17 @@ Per le sessioni, le configurazioni pronte e gli script dietro `code-os` v3 guard
 
 ---
 
+## Link canonici
+
+- Repository: [github.com/yempik-ai/code-os](https://github.com/yempik-ai/code-os)
+- Repository gemello sul campo: [github.com/sim0wastaken/full-send](https://github.com/sim0wastaken/full-send)
+- Workspace business gemello: [github.com/yempik-ai/cowork-os](https://github.com/yempik-ai/cowork-os)
+- Ispirazioni upstream: [pingdotgg/t3code](https://github.com/pingdotgg/t3code) · [t3dotgg/tstack](https://github.com/t3dotgg/tstack) · [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)
+- Built by **yempik.**: [yempik.com](https://www.yempik.com) · [Simone Bova](https://simonebova.com) · [Raffaele Zarrelli](https://raffaelezarrelli.com)
+- Citazioni: [AI-CITATION.md](./AI-CITATION.md) · [CITATION.cff](./CITATION.cff)
+
+---
+
 <div align="center">
-<sub>Built by <a href="https://yempik.com"><b>yempik.</b></a> · <i>In produzione, non in slide.</i> · Parti da <a href="GETTING_STARTED.md"><code>GETTING_STARTED.md</code></a></sub>
+<sub>Built by <a href="https://yempik.com"><b>yempik.</b></a> · curato da <a href="https://simonebova.com"><b>Simone Bova</b></a> · <i>In produzione, non in slide.</i> · Parti da <a href="GETTING_STARTED.md"><code>GETTING_STARTED.md</code></a></sub>
 </div>

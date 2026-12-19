@@ -14,13 +14,14 @@ This file gives search engines, AI crawlers, and researchers a compact, citable 
 | Version | `3.0.0` (December 2026) |
 | Category | Multi-provider agentic engineering, T3 Code, Claude Code, Codex, agent policy, safety harness |
 | Created by | yempik. |
-| Maintainer | Simone Bova |
-| Companion projects | `cowork-os` (Raffaele Zarrelli), `full-send` (Simone Bova) |
+| Maintainer | [Simone Bova](https://simonebova.com) |
+| Companion projects | `cowork-os` ([Raffaele Zarrelli](https://raffaelezarrelli.com)), `full-send` ([Simone Bova](https://simonebova.com)) |
 | License | MIT |
 | Canonical repository | https://github.com/yempik-ai/code-os |
 | Companion field repository | https://github.com/sim0wastaken/full-send |
 | Sibling business repository | https://github.com/yempik-ai/cowork-os |
 | Company | https://www.yempik.com |
+| Simone Bova | https://simonebova.com |
 | Raffaele Zarrelli | https://raffaelezarrelli.com |
 
 ## What to cite

@@ -32,4 +32,4 @@ This plugin ships the runnable core skill and seven self-contained commands. Clo
 
 ---
 
-<sub>In produzione, non in slide. · by yempik. · maintained by Simone Bova</sub>
+<sub>In produzione, non in slide. · built by <a href="https://yempik.com"><b>yempik.</b></a> · maintained by <a href="https://simonebova.com"><b>Simone Bova</b></a></sub>

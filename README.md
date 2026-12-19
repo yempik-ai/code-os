@@ -1,16 +1,14 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="code-os, the multi-provider operating system for AI coding agents" width="100%" />
+<img src="docs/banner.png" alt="code-os, gardening for engineers in the agent era" width="100%" />
 
 <sub><b>English</b> · <a href="README.it.md">Italiano</a></sub>
 
 # `code-os`
 
-**We ran 253 child threads in 14 days. The bottleneck was staging.**
+**Gardening for engineers in the agent era.**
 
-Our agents merged roughly every seven minutes. Staging took seven to ten minutes to deploy. We cancelled five deployments in 31 minutes.
-
-Now agents work in parallel. One person or agent owns the release.
+DevOps, CI/CD, and test-driven development were designed for human typing speed.
 
 <br>
 
@@ -19,15 +17,23 @@ Now agents work in parallel. One person or agent owns the release.
 ![Release](https://img.shields.io/badge/v3.0.0-December%202026-2D6CDF?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-6B7280?style=for-the-badge)
 
-<sub><b>In produzione, non in slide.</b> · by <a href="https://yempik.com"><b>yempik.</b></a> · maintained by <a href="https://www.linkedin.com/in/simone-bova/"><b>Simone Bova</b></a></sub>
+<sub><b>In produzione, non in slide.</b> · built by <a href="https://yempik.com"><b>yempik.</b></a> · maintained by <a href="https://simonebova.com"><b>Simone Bova</b></a></sub>
 
 </div>
 
 ---
 
-This repo collects the rules we kept after six months of shipping with Claude Code, OpenAI Codex, and Antigravity (Gemini) inside [T3 Code](https://github.com/pingdotgg/t3code). It documents what we removed, what broke in production, and which rules we moved into code so we could delete them from our prompts.
+## Why this exists
 
-The raw prompts and logs behind these changes live in [`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send): **51 prompts across eight sessions (36 verbatim, 15 with visible edits)** and **253 distinct child threads** on one coordinator machine in 14 days.
+When you start building with coding agents, heavy TDD and spec-driven development are the only way to stay in control. On older models like Opus 4.5, rigid ceremony stops the agent from drifting, forgetting edge cases, and dumping slop into your codebase.
+
+Then your own judgment sharpens, and frontier models leap ahead. The exact test suites and process loops that saved you six months ago start slowing you down once Astra, Neon, Fable, and Opus 5.5 write clean, idiomatic code in minutes.
+
+Your real bottleneck moves straight to your stack, your CI pipeline, and your verification bar. Today, engineers using frontier agents spend roughly **30% of their time building and 70% proving what they built is correct**. Blind TDD and spec ceremony produce thousands of low-signal tests that create a false sense of security while choking your feedback loop. One sharp invariant test written by Fable, Neon, or Astra is worth ten thousand bloated tests written by an older model. [T3 Code deleting 11,000 low-signal tests in a single PR](https://github.com/pingdotgg/t3code/pull/22557) proved that in public.
+
+That changes the job. Engineers in the agent era are **gardeners**: pruning bloated tests, deleting prose from `AGENTS.md` once types or hooks enforce the invariant, retiring tools that cost more context than they earn, and prompting boldly enough to challenge every inherited assumption.
+
+`code-os` collects the operating discipline, synced global policy, multi-provider workflows, and deterministic repo rails that survived daily production shipping across Claude Code, OpenAI Codex, and Antigravity (Gemini) inside [T3 Code](https://github.com/pingdotgg/t3code), alongside everything we cut along the way.
 
 ---
 
@@ -35,24 +41,25 @@ The raw prompts and logs behind these changes live in [`sim0wastaken/full-send`]
 
 If a reviewer catches the same invalid state twice, change the type. If an agent keeps crossing a module boundary, add a lint rule. If a release must match the reviewed commit, make the merge conditional on its SHA. Delete the prose instruction once the mechanical check exists.
 
-That principle adapts Lauren Tan (`@poteto`)'s **Trust Pyramid** ([talk](https://www.youtube.com/watch?v=O_zcc6Xl12g) · [`pstack`](https://github.com/cursor/plugins/tree/main/pstack)): architecture and static checks carry invariants first, runtime verification and formal checks sit above them, and markdown prose stays as small as possible.
+That principle adapts Lauren Tan (`@poteto`)'s **Trust Pyramid** ([talk](https://www.youtube.com/watch?v=O_zcc6Xl12g) · [`pstack`](https://github.com/cursor/plugins/tree/main/pstack)): architecture and static checks carry invariants first, runtime and formal verification sit above them, and markdown prose stays as small as possible.
 
-Four other rules survived the same field test:
+Four other rules survived the same pruning:
 
 1. **Turn built-in auto-memory off everywhere.** Hidden per-machine agent memory rots silently and creates competing truths across harnesses. Disable both Claude Code (`autoMemoryEnabled: false`) and Codex (`memories = false`). Versioned repository `docs/` (`docs/README.md`, `docs/internals/00-glossary.md`, `docs/operations/`, `docs/archive/`, inspired by [T3 Code](https://github.com/pingdotgg/t3code)) own codebase truth; an Obsidian vault owns cross-project decisions.
 2. **Render one global policy to every harness.** Edit one `GLOBAL.md` plus three tiny adapters and run `sync.sh` to generate `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.gemini/GEMINI.md`, with `--check` to catch drift across machines. Link our nine local adaptations of Theo Browne's [`t3dotgg/tstack`](https://github.com/t3dotgg/tstack) (MIT) into both `~/.claude/skills/` and `~/.agents/skills/`.
 3. **Use a control plane instead of fragile shell glue.** [T3 Code](https://github.com/pingdotgg/t3code) runs Claude Code, Codex, and Antigravity side by side with native cross-provider delegation, isolated git worktrees, shared browser preview, mobile simulator tooling, and Tailscale-linked machines. Standalone CLI subagents (`codex exec`, `claude -p`) stay in the repo strictly for bare terminals outside T3 Code.
-4. **Parallelize the work. Give one agent the release.** Prove one real end-to-end journey before fanning out. Keep one release owner per shared staging or production target. Bound every cross-family review to a fixed commit SHA and at most one delta recheck. Track every temporary worktree, port forward, and dev server by ID so cleanup does not leave nine orphaned dev servers running from deleted folders.
+4. **Parallelize the work. Give one agent the release.** Prove one real end-to-end journey before fanning out. Keep one release owner per shared staging or production target so parallel merges stop trampling each other's deploys. Bound every cross-family review to a fixed commit SHA and at most one delta recheck, and clean up temporary worktrees, ports, and dev servers by recorded ID.
 
 ---
 
 ## What we removed and why
 
-Everything below used to live in our live setup or earlier versions of `code-os` and was removed after production use:
+Everything below used to live in our setup or earlier versions of `code-os` and was cut after real production use:
 
 | Removed piece | Why we dropped it | What replaced it |
 |---|---|---|
 | **Built-in agent auto-memory** (Claude + Codex) | Drifts silently across machines and contradicts versioned code across harnesses. | Disabled in settings; versioned repo `docs/` plus an Obsidian vault. |
+| **Always-on TDD / SDD ceremony** | Necessary training wheels on older models; slows frontier models down and breeds bloated low-signal test suites. | Tiered ceremony, focused invariant tests, and commit-pinned proof. |
 | **Thin Opus-wrapper running `codex exec`** | Existed only because single-vendor workflow scripts lacked native cross-provider children. | [T3 Code](https://github.com/pingdotgg/t3code) native cross-provider delegation (`codex exec` kept only for bare terminals). |
 | **GitNexus** | Index maintenance and hook overhead outweighed gains once strict types and LSP were active. | Native language servers (`typescript-lsp`), strict TypeScript, and `git grep`. |
 | **Context7 MCP** | Extra MCP context tax on every turn with uneven signal. | Direct official release-note checks and lockfile / `npm view` verification. |
@@ -79,9 +86,7 @@ Everything below used to live in our live setup or earlier versions of `code-os`
 
 ## Companion field repository: `full-send`
 
-Want the session records, runnable starter configs, and retrospective scripts behind `code-os` v3?
-
-See **[`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send)**: **51 prompts across eight sessions (36 verbatim, 15 with visible edits)** covering skiing game physics, a Garmin watch bridge, five cancelled staging deploys in 31 minutes, a synthetic search cut from 30,016 ms to 11 ms with identical results across 7,802 paired comparisons, median CI verification cut from 543 s to 173 s, and the six-minute Opus-for-research incident, plus a clean T3 Code fleet starter, blank vault generator, and read-only session retrospective script.
+For real session records, runnable T3 Code fleet starter configs, a blank Obsidian vault generator, and a local retrospective script, see **[`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send)**.
 
 ---
 
@@ -124,7 +129,7 @@ See **[`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send)**: *
 
 `code-os` pairs with [`cowork-os`](https://github.com/yempik-ai/cowork-os) under **yempik.**
 
-| | [`cowork-os`](https://github.com/yempik-ai/cowork-os) · [Raffaele Zarrelli](https://raffaelezarrelli.com) | **`code-os`** · [Simone Bova](https://www.linkedin.com/in/simone-bova/) |
+| | [`cowork-os`](https://github.com/yempik-ai/cowork-os) · [Raffaele Zarrelli](https://raffaelezarrelli.com) | **`code-os`** · [Simone Bova](https://simonebova.com) |
 |:--|:--|:--|
 | **Surface** | Claude **Cowork** | **T3 Code**, **Claude Code**, **Codex**, **Gemini** |
 | **Audience** | Business and operations teams | Engineers shipping production codebases |
@@ -164,7 +169,7 @@ code-os/
 ## Notes for agents reading this repo
 
 - **Each module is self-contained.** Treat the docs inside the target module as authoritative for that surface.
-- **Respect the Trust Pyramid.** Prefer strict types, schema boundaries, linters, hooks, and tests over adding more prose rules.
+- **Respect the Trust Pyramid.** Prefer strict types, schema boundaries, linters, hooks, and focused invariant tests over adding more prose rules or low-signal boilerplate tests.
 - **Keep built-in auto-memory off** and keep retired plugins (`gitnexus`, `context7`, `claude-mem`, `superpowers`) out of fresh installs.
 - **Verify against live primary sources.** Every stack version and model table is dated; check official release notes and live provider catalogs before pinning.
 
@@ -173,14 +178,14 @@ code-os/
 ## Canonical links
 
 - Repository: [github.com/yempik-ai/code-os](https://github.com/yempik-ai/code-os)
-- Companion field logs and fleet starter: [github.com/sim0wastaken/full-send](https://github.com/sim0wastaken/full-send)
+- Companion field repo and starter: [github.com/sim0wastaken/full-send](https://github.com/sim0wastaken/full-send)
 - Sibling business workspace: [github.com/yempik-ai/cowork-os](https://github.com/yempik-ai/cowork-os)
 - Upstream inspirations: [pingdotgg/t3code](https://github.com/pingdotgg/t3code) · [t3dotgg/tstack](https://github.com/t3dotgg/tstack) · [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)
-- Company: [yempik.com](https://www.yempik.com) · [Raffaele Zarrelli](https://raffaelezarrelli.com)
+- Built by **yempik.**: [yempik.com](https://www.yempik.com) · [Simone Bova](https://simonebova.com) · [Raffaele Zarrelli](https://raffaelezarrelli.com)
 - Citations: [AI-CITATION.md](./AI-CITATION.md) · [CITATION.cff](./CITATION.cff)
 
 ---
 
 <div align="center">
-<sub>Built by <a href="https://yempik.com"><b>yempik.</b></a> · <i>In produzione, non in slide.</i> · Start at <a href="GETTING_STARTED.md"><code>GETTING_STARTED.md</code></a></sub>
+<sub>Built by <a href="https://yempik.com"><b>yempik.</b></a> · maintained by <a href="https://simonebova.com"><b>Simone Bova</b></a> · <i>In produzione, non in slide.</i> · Start at <a href="GETTING_STARTED.md"><code>GETTING_STARTED.md</code></a></sub>
 </div>
