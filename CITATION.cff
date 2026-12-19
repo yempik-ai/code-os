@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use code-os, please cite the project using this metadata."
-title: "code-os: an operating system for Claude Code and reliable AI coding agents"
+title: "code-os: a multi-provider operating system for shipping production software with AI coding agents"
 type: software
 authors:
   - family-names: Bova
@@ -10,17 +10,18 @@ authors:
     website: "https://raffaelezarrelli.com"
 repository-code: "https://github.com/yempik-ai/code-os"
 url: "https://github.com/yempik-ai/code-os"
-abstract: "code-os is an open-source operating system for Claude Code and long-running AI coding agents. It packages a multi-model CLI-subagent orchestration pattern, an agentic safety and memory harness, an Obsidian second brain, curated skills, grounded references and production-oriented setup prompts."
+abstract: "code-os v3 is an open-source, multi-provider operating system for AI coding agents across T3 Code, Claude Code, OpenAI Codex, and Gemini. It packages one synced global policy and nine composable engineering workflows, T3 Code fleet and multi-model orchestration rules, a deterministic repo harness, a dual-harness Obsidian second brain, a pruned skills guide and security audit, and grounded technical references."
 keywords:
+  - T3 Code
   - Claude Code
+  - OpenAI Codex
   - AI coding agents
   - agentic engineering
   - multi-model orchestration
-  - CLI subagents
-  - agent memory
+  - agent policy
   - safety harness
   - Obsidian
-  - spec-to-plan-to-execute
+  - Trust Pyramid
 license: MIT
-version: "2.0.0"
-date-released: "2026-08-09"
+version: "3.0.0"
+date-released: "2026-12-19"

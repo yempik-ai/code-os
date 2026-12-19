@@ -2,7 +2,39 @@
 
 All notable changes to `code-os`, release by release. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/) in spirit, where a major bump means the operating doctrine changed and not just the files.
 
-## [Unreleased]
+## [3.0.0] - 2026-12-19
+
+Major doctrine shift from single-harness Claude Code + shell-out CLI glue to a multi-provider engineering operating system built around T3 Code, one synced global policy across Claude Code / Codex / Gemini, composable `tstack`-inspired workflows, Lauren Tan (`@poteto`)'s Trust Pyramid, and an explicit Retirement Ledger of everything dropped after real field use.
+
+### What changed at the architecture level
+
+1. **Trust Pyramid over prose bloat.** Enforce invariants with architecture, strict types, schema boundaries, linters, hooks, and CI first; delete markdown rules once a mechanical check owns them.
+2. **Built-in auto-memory disabled everywhere.** Claude Code (`autoMemoryEnabled: false`) and Codex (`memories = false`) hidden memories drift across harnesses and machines. Versioned repo `docs/` (`docs/README.md`, `docs/internals/00-glossary.md`, `docs/operations/`, `docs/archive/`, inspired by T3 Code) own codebase truth; the Obsidian vault owns cross-project decisions.
+3. **One global policy rendered everywhere.** New `modules/global-policy/` module and `/code-os:policy` plugin command: one `GLOBAL.md` + three thin harness adapters + idempotent `sync.sh --pull / --check` + nine `tstack`-inspired MIT engineering workflows (`file-pr`, `full-stop`, `full-send`, `council`, `sol-loop`, `leaving-pr-comments`, `catch-up`, `modernize`, `takeover`) linked into `~/.claude/skills/` and `~/.agents/skills/`.
+4. **T3 Code control plane and fleet release physics.** Rewrote `modules/multi-model-orchestration/` around T3 Code native cross-provider delegation, December 2026 model routing (GPT-6.3 Astra, Gemini 4 Neon, Opus 5.5, Fable 5.2, GPT-6.2 Sol, routine effort capped at `high`), the "prove it fast, trim it small" handoff, one release owner per shared target, first real journey before fan-out, bounded cross-family review loops, and explicit ID-tracked resource cleanup. Linked directly to companion field repo `sim0wastaken/full-send`.
+5. **Honest Retirement Ledger.** Explicitly retired and removed from default setups: built-in agent auto-memory, the v2 thin Opus-wrapper-for-Codex pattern, GitNexus, Context7 MCP, `superpowers` / `feature-dev`, `claude-mem` / `remember`, `codex@openai-codex`, and the default Graphify hook.
+
+### Added
+- `modules/global-policy/` (`index.md`, `sync-policy-architecture.md`) and `/code-os:policy` command in `plugins/code-os/`.
+- `modules/tech-references/patterns/anti-patterns.md`: compensating polling cron anti-pattern.
+- `modules/personas/people-to-follow.md`: added Lauren Tan (`@poteto`) and Sean Goedecke; updated Theo Browne, Andrej Karpathy, and Thariq Shihipar (`@trq212`).
+- `modules/ai-tools/useful-ai-tools.md`: added T3 Code and `rtk`.
+- `modules/second-brain/`: v2.5 dual-harness parity (`.claude/` + `.codex/` hooks, `.claude/skills/` + `.agents/skills/`, `.githooks/pre-commit` immutable `raw/` guard, 120-line / 8 KB `OPEN-THREADS.md` startup cap).
+
+### Changed
+- Full de-slop copywriting rewrite of `README.md`, `README.it.md`, `GETTING_STARTED.md`, `CONTRIBUTING.md`, `plugins/code-os/`, and module entry docs (removed em-dashes, negation stacks, and fluff).
+- `modules/multi-model-orchestration/`: updated standalone CLI fallback to `codex-cli 0.174.0` (`--approve-for-me` vs `-s read-only`, `.git/index.lock` sandbox quirk).
+- `modules/agentic-harness/`: removed GitNexus and auto-memory recommendations across index, checklist, bootstrap, tutorial, and `KNOWLEDGE_MGMT_SETUP_SPEC.md` (synced with `modules/second-brain/KNOWLEDGE_MGMT_SETUP_SPEC.md`); added `CLAUDE.md -> AGENTS.md` parity and T3 Code-style domain `docs/`.
+- `modules/tech-references/reference-stack.md`: December 2026 refresh (TanStack Start, React Aria, Convex, ArkType, GPU-safe motion craft).
+- Bumped plugin and citation metadata (`.claude-plugin/marketplace.json`, `plugins/code-os/.claude-plugin/plugin.json`, `CITATION.cff`, `codemeta.json`, `AI-CITATION.md`) to `3.0.0`.
+
+### Fixed
+- `modules/second-brain/second-brain-spec.md`: replaced real-looking dates and contract length in `TIMELINE.md` example with neutral `YYYY-MM` and `<contract type>` placeholders (incorporating PR #2).
+- `modules/second-brain/index.md`: removed stale reference to non-existent `second-brain-spec.pdf`.
+- `modules/second-brain/DAY-0-CHECKLIST.md`: fixed broken anchor link to `useful-skills.md`.
+- `modules/personas/people-to-follow.md` and `modules/ai-tools/useful-ai-tools.md`: fixed misspellings ("Andrew Karpathy", "Thoriq", "Adope", "producton-ready").
+
+## [2.1.0] - 2026-11-06 (field lessons, PR #1)
 
 ### Added
 - `modules/multi-model-orchestration/orchestrating-cli-subagents.md` §6: the wrapper contract for multi-agent fan-out. Thin wrapper agents (cheapest model, lowest effort) run Codex subagents inside workflow pipelines, so the fan-out's heavy work bills the Codex side — assuming the CLI is authenticated against a flat plan rather than an API key. First field result 2026-08-10 (one run): a 12-agent mine-and-map pipeline over two monorepos, ~892k subagent tokens, ~20 minutes, zero failed runs. Includes the `codexAgent()` factory sketch, a success gate requiring a non-empty final message, and two wrapper-specific cautions (strict stage-output formats; empty final messages are silent failures).
@@ -29,7 +61,7 @@ Safety first: these defects could run commands without a prompt or put secrets i
 
 ### Changed
 
-- **superpowers is optional.** The harness loop is driven by a plain spec with a "done when" check; superpowers skills are named only "if installed", and the second brain no longer installs it on Day 1. The maintainer's note on why is in [`useful-skills.md` §7](modules/skills-guide/useful-skills.md#7-superpowers). The `docs/superpowers/` folder name is unchanged, so existing installs keep working.
+- **superpowers is optional.** The harness loop is driven by a plain spec with a "done when" check; superpowers skills are named only "if installed", and the second brain no longer installs it on Day 1. (Retired in v3.0.0; see [the Retirement Ledger](modules/skills-guide/useful-skills.md#the-retirement-ledger-what-we-dropped-after-field-use).) The `docs/superpowers/` folder name is unchanged, so existing installs keep working.
 - GitNexus and MCP servers are deferred until the repo earns them, at project or local scope, consistently across the harness spec, bootstrap and plugin.
 - `modules/skills-guide/useful-skills.md` is now in English, as CONTRIBUTING requires.
 - Reference stack refreshed to November 2026 (Node 26 LTS, ESLint 10, TypeScript 7, AI SDK 7, Vitest 5, pnpm 12, Better Auth for new projects, Claude Agent SDK); tool-orchestration compendium moved to AI SDK 7 and the Gemini Interactions API, stale June items cut or labelled.

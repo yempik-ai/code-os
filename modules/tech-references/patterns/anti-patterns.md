@@ -103,3 +103,13 @@
 **The better pattern.** Treat the judge's output as untrusted model output — [parse it at the boundary](production-patterns.md#2-boundary-parsing), constrain it to a defined shape, and calibrate it against a human-labeled sample before you trust the trend. Report it as an estimate with known error, and keep a human spot-check in the loop for anything consequential.
 
 **Tell.** A judge score is quoted as a hard metric in a decision, with no human-labeled baseline behind it and no note on which model produced it.
+
+---
+
+## Adding a compensating polling cron instead of fixing the absorbed event
+
+**Why it hurts.** When webhooks, queue jobs, or state transitions silently drop work, bolting on a periodic polling cron hides the bug while doubling load, introducing race conditions, and creating a second code path that drifts from the real handler.
+
+**The better pattern.** Fix event absorption and idempotency at the source first. If you genuinely need reconciliation for eventual consistency across external systems, attach a bounded, ledger-backed repair pass to an existing durable runner rather than spawning ad-hoc polling loops.
+
+**Tell.** Someone proposes "let's add a cron every 5 minutes to catch the ones that got stuck" before diagnosing why the transition dropped in the first place.

@@ -1,114 +1,68 @@
-# Day-0 Checklist — Agentic Harness setup
+# Day-0 Checklist: Agentic Harness Setup
 
-**Who this is for.** You, the operator. These are the steps a human body has to do before pasting `BOOTSTRAP.md` into Claude Code — installing the CLI, making sure the target repo is in a state Claude can work in, and dropping this folder somewhere inside the repo so Claude Code can read the spec. Everything else — `docs/agent-memory/` survival kit, `docs/superpowers/` scaffold, the five hook shell scripts, `CLAUDE.md`, `AGENTS.md`, the first commits — Claude Code does once you hand off.
+Complete these operator steps before pasting `BOOTSTRAP.md` into your coding agent. Expect about 10 minutes of prep, followed by supervised setup inside the target repository.
 
-**Budget.** ~10 min of clicking + waiting, then ~1–2 hours of supervising Claude Code (mostly idle — do other work).
+## Requirements
 
-**What you'll need.**
+- A bash-compatible shell (macOS, Linux, WSL, or native Windows with [Git for Windows](https://git-scm.com/downloads/win) so `.sh` hooks run in Git Bash).
+- [`jq`](https://jqlang.org/download/) on `PATH` for JSON hook parsing.
+- An authenticated coding agent CLI (Claude Code native installer, Codex CLI, or [T3 Code](https://github.com/pingdotgg/t3code)).
+- A target git repository with at least one commit.
 
-- A machine with a bash-compatible shell: macOS, Linux, WSL, or native Windows with [Git for Windows](https://git-scm.com/downloads/win) (Git Bash runs the `.sh` hooks).
-- [`jq`](https://jqlang.org/download/) on `PATH`: the hooks parse their JSON input with it.
-- A browser (one-time, to sign into Anthropic during the first `claude` run).
-- An **Anthropic** account on a paid plan (Pro is fine to start; Max if you expect heavy use).
-- A target repo you actually want to run Claude Code on.
+## Part 1: Toolchain and clean defaults (~5 min)
 
-**What you're handing to Claude Code.**
-
-- `KNOWLEDGE_MGMT_SETUP_SPEC.md` — the ~1,200-line authoritative spec.
-- `BOOTSTRAP.md` — the prompt that drives Day-1 setup.
-- `agentic-harness-tutorial.md` — the daily-operation field manual (Claude won't read this on Day 1, but it'll be there when you start operating from Day 2).
-- This checklist — so Claude Code knows what you've already done.
-
----
-
-## Part 1 — Accounts & toolchain (~5 min)
-
-- [ ] Create an **Anthropic** account at [claude.ai](https://claude.ai/) if you don't have one. Pick a paid plan.
-- [ ] Open a terminal and install **Claude Code** with the native installer (recommended; it updates itself, no Node.js needed) ([setup](https://code.claude.com/docs/en/setup)):
-  ```
+- [ ] Install Claude Code using the native auto-updating installer ([setup docs](https://code.claude.com/docs/en/setup)):
+  ```bash
   # macOS, Linux, WSL
   curl -fsSL https://claude.ai/install.sh | bash
   # Windows PowerShell
   irm https://claude.ai/install.ps1 | iex
   ```
-  `npm install -g @anthropic-ai/claude-code` still works and needs Node.js 22+.
-- [ ] Open a new terminal and verify: `claude --version` (any version string is fine). `claude doctor` reports install and settings problems.
-- [ ] Run `claude` once in any directory. A browser opens for Anthropic login. Sign in, then exit (`/exit`) — this caches your credentials so the actual setup session doesn't get interrupted by an auth flow.
+- [ ] Verify the install with `claude --version` and `claude doctor`.
+- [ ] Sign in once by running `claude` and exiting (`/exit`) so authentication is cached before setup begins.
+- [ ] Disable built-in auto-memory in `~/.claude/settings.json` (`"autoMemoryEnabled": false` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`) so repo files remain the sole source of truth ([`modules/global-policy/`](../global-policy/sync-policy-architecture.md#2-turn-built-in-auto-memory-off)).
 
-## Part 2 — Target repo state (~2 min)
+## Part 2: Target repository state (~2 min)
 
-The harness is designed for a real codebase. The target repo needs:
-
-- [ ] **A git history.** At minimum one commit. If this is greenfield:
-  ```
+- [ ] Ensure the target repo has at least one commit:
+  ```bash
   cd <target-repo>
-  git init
-  git add .
-  git commit -m "initial"
+  git init && git add . && git commit -m "initial"
   ```
-- [ ] **Bash available** — the hooks Claude Code installs are `.sh` scripts. macOS/Linux/WSL all fine. On native Windows, install Git for Windows: without Git Bash, Claude Code runs hooks in PowerShell and the `.sh` hooks fail ([hooks](https://code.claude.com/docs/en/hooks)).
-- [ ] **Stack-agnostic, but not for throwaway code.** Node, Python, Go, Rust, Java, polyglot — all fine. The harness costs ~10 min/day of operating overhead; it earns its keep on multi-session work, not on one-shot scripts you'll throw away in a week.
+- [ ] Confirm this is a multi-session repository. Skip the harness on disposable one-off scripts.
 
-## Part 3 — Drop this folder into the target repo (~1 min)
+## Part 3: Place this folder in the repository (~1 min)
 
-Claude Code reads `KNOWLEDGE_MGMT_SETUP_SPEC.md` during setup, so the spec needs to live somewhere inside the target repo.
-
-- [ ] Copy the entire `agentic-harness/` folder into your target repo. A sensible target path is `docs/agentic-harness/`:
+- [ ] Copy `modules/agentic-harness/` into the target repo (for example `docs/agentic-harness/`):
+  ```bash
+  cp -r /path/to/code-os/modules/agentic-harness/ <target-repo>/docs/agentic-harness/
   ```
-  cp -r /path/to/agentic-harness/ <target-repo>/docs/agentic-harness/
-  ```
-- [ ] Verify the spec is reachable: `ls <target-repo>/docs/agentic-harness/KNOWLEDGE_MGMT_SETUP_SPEC.md`. Note the exact path — you'll paste it into the bootstrap prompt as `<PATH-TO-SPEC>`.
+- [ ] Confirm `KNOWLEDGE_MGMT_SETUP_SPEC.md` is readable at that path and note the exact relative path for `<PATH-TO-SPEC>`.
 
-(You can use any other path you like — `handover/`, `setup/`, repo root, anywhere. Claude Code will find it as long as you tell it where.)
+## Part 4: Hand off to the agent
 
-## Part 4 — Hand off to Claude Code
-
-- [ ] In Terminal:
-  ```
+- [ ] Start an interactive session in manual approval mode so you review every generated file and hook script:
+  ```bash
   cd <target-repo>
   claude --permission-mode manual
   ```
-- [ ] Open `BOOTSTRAP.md` (in this folder, or wherever you copied it). Copy the entire block between `===== BEGIN PROMPT =====` and `===== END PROMPT =====`.
-- [ ] Paste it as your first message in the `claude` session. **Replace `<PATH-TO-SPEC>`** with the actual path you noted in Part 3 (e.g. `docs/agentic-harness/KNOWLEDGE_MGMT_SETUP_SPEC.md`).
-- [ ] Supervise. Approve tool calls as they come. Interactive sessions start in auto mode by default since Claude Code v2.1.283; the `--permission-mode manual` flag keeps the install in Manual mode, where Claude asks before every edit and command ([permission modes](https://code.claude.com/docs/en/permission-modes)). Do not switch modes during the install.
-- [ ] **Read each of the five hook shell scripts before approving the first tool call that installs them** — hooks fire on every subsequent tool call, so you want to know what they do.
+- [ ] Copy the prompt block between `===== BEGIN PROMPT =====` and `===== END PROMPT =====` from [`BOOTSTRAP.md`](BOOTSTRAP.md), replace `<PATH-TO-SPEC>` with your path from Part 3, and send it.
+- [ ] Read every generated shell hook in `.claude/hooks/` before approving the commit that wires `.claude/settings.json`.
+- [ ] Verify the installation with `/hooks`, `/context all`, and a synthetic commit that appends to `PROGRESS.md`.
+
+## When to interrupt setup
+
+- The agent writes `AGENTS.md` or `CLAUDE.md` before reading the repository and interviewing you.
+- The agent copies sample shell scripts verbatim without adapting to your shell, test runner, or branch names.
+- The agent proposes installing retired or speculative tools (GitNexus, custom memory layers, unasked MCP servers). Point it at §12 of the spec.
+- A single step stalls past 30 minutes without progress. Enforce the §8.5 stall rule: stub, log to `BLOCKERS.md`, and move on.
+
+## Recovery recipes
+
+- **Session dies mid-setup:** restart `claude --permission-mode manual` and tell it to follow §8.1 (read `PROGRESS.md`, `BLOCKERS.md`, `DECISIONS.md`, and any active plan) before resuming the last incomplete step.
+- **A hook blocks a legitimate command:** narrow the deny rule rather than disabling the hook, commit the change, and retry.
+- **Hooks do not fire:** run `/hooks` and `claude doctor`, confirm `.claude/settings.json` is valid JSON, verify `chmod +x` on every script, and verify commands invoke `"${CLAUDE_PROJECT_DIR}/.claude/hooks/..."` so directory changes never break paths.
 
 ---
 
-## What Claude Code will do on its own
-
-**During Day 1 (~1–2 hours of supervised work):**
-
-- Read `KNOWLEDGE_MGMT_SETUP_SPEC.md` top-to-bottom.
-- Summarise the install plan back to you in ≤10 lines and wait for `proceed`.
-- Read your repo (git log, root listing, package manifests, existing `README` / `CLAUDE.md` / `docs/`) and summarise what it found.
-- Seed `docs/agent-memory/` (the survival kit: `PROGRESS.md`, `DECISIONS.md`, `BLOCKERS.md`, `STACK.md`, `VERSIONS.md`, optional domain files, `README.md`) — first commit.
-- Seed `docs/superpowers/` (the spec → plan → execute scaffold) — second commit.
-- Write the five hook shell scripts + `.claude/settings.json`. **Will read each hook aloud and pause for your approval** before running any tool call after they're installed.
-- Briefly interview you for the facts that can't be inferred from code (one-line product purpose, who the operators are, deployment targets, the one invariant that must never break, current biggest pain point).
-- Write `CLAUDE.md` and `AGENTS.md` at the repo root, tailored to your stack and the interview answers.
-- Run a synthetic commit to verify the PostToolUse hook appends to `PROGRESS.md`.
-- Produce a Day-1 summary: what's installed, what's deferred, what's the next piece of real work.
-
-**Days 2+:** You use the harness. See `agentic-harness-tutorial.md` for the daily-operation field manual — session-start rehydration, the spec → plan → execute loop, blocker protocol, verification gates, compaction recovery.
-
-**Deferred (not Day 1):** GitNexus, custom memory layers, speculative MCPs. The spec's §12 explicitly defers these — they're earned by the repo once stable, not imposed on Day 1. Push back if Claude proposes any of them during setup.
-
-## When to interrupt Claude Code
-
-- It starts writing `CLAUDE.md` before reading your repo or interviewing you — interrupt. Repo read + interview come first.
-- It copy-pastes the spec's example shell scripts verbatim without adapting to your stack — interrupt. Hooks must match your shell, branch names, and CI.
-- A command looks destructive (`rm -rf`, `git push --force`, `git reset --hard`) — read the command, ask why, only proceed if the answer is good.
-- It proposes installing GitNexus, a custom memory layer, or any non-core tool on Day 1 — push back. Point it at §12 of the spec.
-- A step runs >30 min with no forward progress — remind it of the §8.5 stall rule (stub, log to `BLOCKERS.md`, move on).
-
-## If something goes badly wrong
-
-- **Claude Code crashes / session dies mid-setup.** Re-run `claude --permission-mode manual` in the same directory. Paste: *"Resume the harness installation. Follow the §8.1 session-start protocol — read `docs/agent-memory/PROGRESS.md`, `BLOCKERS.md`, `DECISIONS.md`, and the active plan in `docs/superpowers/`. Only then resume from the last incomplete step."* The survival kit is exactly what makes this recovery work.
-- **A hook denies a command you actually wanted.** Don't disable the hook. Narrow the deny rule to exclude your case, commit the fix, retry.
-- **Hooks don't fire after install.** Run `/hooks` to see what loaded and `claude doctor` for settings errors. Check that `.claude/settings.json` is valid JSON, each script is executable, and each command starts with `${CLAUDE_PROJECT_DIR}/`: hooks run in Claude's current directory, so a repo-relative path breaks after a `cd` ([hooks](https://code.claude.com/docs/en/hooks)).
-- **`CLAUDE.md` has invented facts about your repo.** Ask Claude to find every claim not grounded in a file it read during the repo-summary phase, replace with `[TBD]` markers, and log the gaps to `BLOCKERS.md`. Re-interview on the gaps.
-
----
-
-*Once you've finished Parts 1–4, you're done with Day-0. Hand off to Claude Code via `BOOTSTRAP.md` and supervise. Day 2 onward is `agentic-harness-tutorial.md`.*
+*In produzione, non in slide. · by yempik. · maintained by Simone Bova*

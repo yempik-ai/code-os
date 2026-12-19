@@ -16,7 +16,7 @@ The harness fixes all four with concrete, file-based discipline — not prompt t
 - **`docs/agent-memory/`** — a **survival kit** of append-only markdown files (`PROGRESS.md`, `DECISIONS.md`, `BLOCKERS.md`, `VERSIONS.md`, `STACK.md`, plus per-domain files). Any session — fresh, compacted, subagent — can rehydrate from these in <60 seconds.
 - **`docs/superpowers/`** — the **spec → plan → execute** loop. Specs define what a subsystem must do; plans break it into TDD-sized steps; execution proceeds one step at a time with commits per step.
 - **`.claude/hooks/`** — **shell hooks** on PreToolUse / PostToolUse / Stop / SessionStart / PreCompact events that enforce safety, auto-log commits, send Claude back to the tests, and checkpoint compactions.
-- **`CLAUDE.md`** and **`AGENTS.md`** — the north-star briefing the agent loads every session, plus the AI-agents policy for GitNexus or other code-intelligence tools if you add them. `CLAUDE.md` imports `AGENTS.md` with an `@AGENTS.md` line.
+- **`AGENTS.md` and `CLAUDE.md`**: the north-star briefing the agent loads every session. Author `AGENTS.md` once and symlink `CLAUDE.md -> AGENTS.md` (or use an import-only `CLAUDE.md` containing `@AGENTS.md`) so Claude Code, Codex, and Gemini never drift.
 
 Claude Code writes all of it during Day 1, tailored to your repo's actual stack.
 
@@ -124,14 +124,14 @@ Write the hooks from §6 of the spec, adapted to this repo's shell conventions. 
 
 Wire them via `.claude/settings.json` per §6.1 of the spec, each command starting with `${CLAUDE_PROJECT_DIR}/`. The PreToolUse hook prints nothing on a safe command; it never emits `"allow"`. **Before running any tool call after the hooks are installed, read each hook's body aloud in the session so I can approve what's about to execute on every subsequent tool call.** Then commit: `feat(hooks): install harness hook pipeline`.
 
-Verify hooks fire: run a synthetic commit and confirm `PROGRESS.md` got the COMMIT line appended by the PostToolUse hook. Test the gate and the Stop hook by piping sample JSON into each script (spec §10 step 9), not by running a dangerous command.
+Verify hooks fire: run a synthetic commit and confirm `PROGRESS.md` got the COMMIT line appended by the PostToolUse hook. Test the gate and the Stop hook by piping sample JSON into each script (spec §10 step 7), not by running a dangerous command.
 
-## 5. Write `CLAUDE.md` and `AGENTS.md`
+## 5. Write `AGENTS.md` and link `CLAUDE.md`
 
-After hooks are verified, write:
+After hooks are verified, author `AGENTS.md` once at repo root and link `CLAUDE.md` to it:
 
-- **`CLAUDE.md`** at repo root — the north-star briefing, minimal and hand-ownable (per §2 of the spec: a couple of screens the operator will actually maintain by hand, not hundreds of generated lines). Sections: Status, Read this first (pointers to survival-kit files + active spec), Non-negotiables, Operating rules (quick reference), then an `@AGENTS.md` line on its own, outside code spans. Do **not** duplicate the full spec — reference it. Draft it, then hand it to the operator to cut and own.
-- **`AGENTS.md`** at repo root — the AI-agents policy (§5 of the spec). Include the `GitNexus — Code Intelligence` block if you add GitNexus later (deferred; don't install on Day 1). When a `CLAUDE.md` exists, Claude Code reads `AGENTS.md` only through that import ([memory: AGENTS.md](https://code.claude.com/docs/en/memory#agents-md)).
+- **`AGENTS.md`** at repo root: the authoritative, concise, hand-owned repository policy (§2 and §5 of the spec: a couple of screens the operator will actually maintain by hand, covering Status, Read this first, Non-negotiables, and Operating rules). Reference the spec rather than duplicating it. Draft it, then hand it to the operator to cut and own.
+- **`CLAUDE.md`** at repo root: symlink `CLAUDE.md -> AGENTS.md`, or on filesystems where symlinks are inconvenient, make `CLAUDE.md` a one-line `@AGENTS.md` import file so Claude Code, Codex, and Gemini share one source of truth ([memory: AGENTS.md](https://code.claude.com/docs/en/memory#agents-md)).
 
 Before writing either, conduct a short interview for the facts that cannot be inferred from code:
 - What is this codebase's product / purpose in one line?
@@ -151,7 +151,7 @@ Commit: `feat(meta): install CLAUDE.md + AGENTS.md north-star`.
 - **Verification before completion** (§8.6). Before claiming any step done, run the verification named in the spec (`ls`, `cat`, synthetic commit, test-run for the affected subsystem). Evidence, not assertion.
 - **Meticulous detail, don't ship shallow.** Hooks must actually deny dangerous commands — test them. `PROGRESS.md` entries must actually name what shipped. Survival-kit files must be complete enough that a fresh session can rehydrate without asking me anything.
 - **Ask me only when:** a decision is genuinely ambiguous, a destructive action is required, or personal/contextual information is needed (stack details I didn't mention, operator identity, invariants).
-- **Never install deferred tools on Day 1.** Per §12 of the spec: no GitNexus unless the repo is already stable and ≥5k LoC of real code; no custom memory layers; no speculative MCPs. The harness itself is the Day-1 deliverable.
+- **Never install retired or speculative tools on Day 1.** Per §12 of the spec: no GitNexus (retired), no custom memory layers, no speculative MCPs. Disable built-in agent auto-memory so versioned repo files stay the sole source of truth. The harness itself is the Day-1 deliverable.
 - **Never skip the verification of the hooks.** The first hook-installation commit is the load-bearing one. If hooks don't fire correctly, everything after is built on sand.
 
 ## 7. Checkpoints — when to pause and wait for me
@@ -210,7 +210,7 @@ This is exactly why §2 of this prompt forced agent-memory to go in first.
 - It starts writing `CLAUDE.md` before interviewing you or reading the repo — interrupt. The §1 repo read and the §5 interview come first.
 - It copy-pastes the spec's example shell scripts verbatim without adapting to your stack — interrupt. Hooks must be written for your shell, your branch names, your CI.
 - A command looks destructive (`rm -rf`, `git push --force`, `git reset --hard`) — read, ask why, only proceed if the answer is good.
-- It proposes installing GitNexus, a custom memory layer, or any non-core tool on Day 1 — push back. Point it at §12 of the spec.
+- It proposes installing GitNexus (retired), a custom memory layer, or any unasked tool on Day 1. Push back and point it at §12 of the spec.
 - A step runs >30 min with no forward progress — remind it of the §8.5 stall rule.
 
 ## If something goes badly wrong

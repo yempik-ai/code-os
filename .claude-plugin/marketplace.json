@@ -4,14 +4,16 @@
     "name": "yempik.",
     "url": "https://yempik.com"
   },
-  "description": "The engineer's operating system for Claude Code: multi-model CLI-subagent orchestration, a drop-in agentic safety and memory harness, an Obsidian second brain, a curated skills guide, and a grounded tech-stack brief workflow. Built by Yempik; maintained by Simone Bova.",
+  "metadata": {
+    "description": "The multi-provider operating system for shipping production software with AI coding agents: one synced global policy, T3 Code fleet and multi-model orchestration, deterministic repo harness, dual-harness Obsidian second brain, pruned skills, and grounded tech references. Built by yempik.",
+    "version": "3.0.0"
+  },
   "plugins": [
     {
       "name": "code-os",
-      "displayName": "code-os",
       "source": "./plugins/code-os",
-      "description": "Make Claude Code reliable on real codebases: guided setup, multi-model CLI-subagent orchestration, a drop-in agentic safety and memory harness, an Obsidian second brain, a curated skills guide, and a grounded tech-stack brief workflow.",
-      "version": "2.0.0",
+      "description": "Ship production software reliably with AI coding agents: synced multi-harness policy and engineering workflows, T3 Code and CLI multi-model orchestration, deterministic repo harness, dual-harness Obsidian second brain, pruned skills guide, and grounded tech-stack brief workflow.",
+      "version": "3.0.0",
       "author": {
         "name": "yempik.",
         "url": "https://yempik.com"

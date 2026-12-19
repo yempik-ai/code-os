@@ -6,7 +6,7 @@
 >
 > **Audience.** A long-running agent (Claude Opus / Sonnet, Claude Code CLI, or equivalent) with write access to the target repo, Bash, git, and the MCP servers listed below.
 >
-> **Non-negotiable outcome.** After the agent applies this spec, the target repo can absorb arbitrary multi-hour agentic work with: (a) deterministic session re-hydration after compaction; (b) impact-aware edits via GitNexus; (c) commit-per-subsystem discipline auto-logged to an append-only progress file; (d) safety hooks blocking destructive Bash; (e) spec → plan → execute discipline (a methodology plugin such as superpowers is optional); (f) a per-user Claude auto-memory directory for persistent facts across sessions.
+> **Non-negotiable outcome.** After the agent applies this spec, the target repo can absorb arbitrary multi-hour agentic work with: (a) deterministic session re-hydration after compaction; (b) impact-aware edits via language servers and `git grep`; (c) commit-per-subsystem discipline auto-logged to an append-only progress file; (d) safety hooks blocking destructive Bash; (e) tiered spec-plan-execute discipline for multi-day work; (f) versioned repository docs as the single source of truth (built-in agent auto-memory disabled).
 
 ---
 
@@ -20,11 +20,11 @@ The system has **five cooperating layers**. Each layer has one job. Do not colla
 | **2. North-star (CLAUDE.md / AGENTS.md)** | In-context operating rules, loaded at session start and re-injected after compaction. | Repo root | Agent drifts from non-negotiables. |
 | **3. Agent memory (persistent session state)** | What is done / decided / blocked / versioned. | `docs/agent-memory/` | Compaction erases progress; agent redoes work. |
 | **4. Spec → Plan (superpowers)** | Design docs per subsystem + ordered implementation plan. | `docs/superpowers/{specs,plans}/` | Agent builds unscoped, unordered mush. |
-| **5. Code intelligence (GitNexus) + hooks** | Impact analysis, change detection, safety gates. | `.gitnexus/`, `.claude/{hooks,settings.json,skills}` | Agent breaks callers silently; destructive Bash slips through. |
+| **5. Static checks + hooks** | Impact analysis (LSP/types), change detection, safety gates. | `.claude/{hooks,settings.json}` | Agent breaks callers silently; destructive Bash slips through. |
 
-On top of these, an **MCP plane** (GitNexus, Context7, GitHub, Chrome DevTools, Playwright, Supabase, Sourcegraph) extends the agent with live capabilities. Add each server only when the repo earns it (§12). Process discipline (spec, plan, TDD, verification, review) comes from this spec; a methodology plugin such as **superpowers** is optional: the maintainer no longer uses it, because its plans did not help and it limited the model ([maintainer note](https://github.com/yempik-ai/code-os/blob/main/modules/skills-guide/useful-skills.md#7-superpowers)).
+Add MCP servers only when the repo earns them (§12). Process discipline (spec, plan, verification, review) comes from this spec and your synced global policy; heavy plugins (`superpowers`, `gitnexus`, `context7`, `claude-mem`) are retired from the default setup ([skills guide](../skills-guide/useful-skills.md)).
 
-A **Claude auto-memory** directory (`~/.claude/projects/<slug>/memory/`) persists user/project/feedback/reference facts across conversations. This is global to the machine, not the repo; the agent writes entries there when user preferences or non-obvious project facts surface.
+Keep built-in per-machine auto-memory **disabled** (`autoMemoryEnabled: false` in Claude Code, `memories = false` in Codex). Hidden agent memory goes stale silently and creates competing truths across harnesses. Versioned repository docs own codebase truth.
 
 ---
 
@@ -32,11 +32,11 @@ A **Claude auto-memory** directory (`~/.claude/projects/<slug>/memory/`) persist
 
 ```
 <target-repo>/
-  CLAUDE.md                          # north-star briefing (layer 2)
-  AGENTS.md                          # GitNexus MUST/NEVER rules (layer 2, auto-managed section)
+  AGENTS.md                          # authoritative repo instructions (layer 2)
+  CLAUDE.md -> AGENTS.md             # symlink (or @AGENTS.md import) so harnesses never drift
   README.md
   RUNBOOK.md                         # what runs, what is stubbed, next-N-hour priorities
-  .gitignore                         # must include .gitnexus/lbug, .claude/settings.local.json
+  .gitignore                         # must include .claude/settings.local.json
   .claude/
     settings.json                    # hooks config (committed)
     settings.local.json              # per-machine permissions (gitignored)
@@ -46,19 +46,12 @@ A **Claude auto-memory** directory (`~/.claude/projects/<slug>/memory/`) persist
       remind_tests_on_stop.sh        # Stop hook sending Claude back to the tests
       session_start_rehydrate.sh     # SessionStart rehydration reminder
       precompact_save.sh             # PreCompact git-state checkpoint + summary instructions
-    skills/
-      gitnexus/                      # seven GitNexus skills (see §7), deferred (§12)
-        gitnexus-cli/SKILL.md
-        gitnexus-exploring/SKILL.md
-        gitnexus-debugging/SKILL.md
-        gitnexus-refactoring/SKILL.md
-        gitnexus-impact-analysis/SKILL.md
-        gitnexus-pr-review/SKILL.md
-        gitnexus-guide/SKILL.md
-  .gitnexus/                         # GitNexus index (generated; lbug file is the DB), deferred (§12)
-    meta.json
-    lbug                             # gitignored (large binary)
   docs/
+    README.md                        # short index by audience and domain (t3code style)
+    internals/
+      00-glossary.md                 # anchors domain terms to live code symbols
+    operations/                      # concise dev, deploy, rollback runbooks
+    archive/                         # closed past specs/audits (excluded from normal reads)
     briefing-files/                  # immutable inputs
     agent-memory/
       PROGRESS.md                    # append-only, one bullet per milestone/commit
@@ -95,7 +88,7 @@ Notes:
 5. **Build order** — numbered list of milestones. This is what the agent resumes from after compaction.
 6. **Acceptance criteria** — testable. If a named test command passes (`make test`, `pnpm test`, `cargo test`, `go test ./...`, etc.), the milestone is done. If not, it is not.
 7. **Operating rules (quick reference)** — package managers, language versions, commit cadence, logging rules.
-8. **`@AGENTS.md` import** on its own line, outside code spans. It brings in `AGENTS.md`, which holds the auto-managed GitNexus block once GitNexus is installed (see §5). Never paste the block into `CLAUDE.md` as well: two copies drift.
+8. **Single instruction file parity.** Keep `AGENTS.md` authoritative and symlink `CLAUDE.md -> AGENTS.md` (or use a single `@AGENTS.md` import line in `CLAUDE.md`) so Claude Code, Codex, and Gemini never drift (see §5).
 
 **Template structure:**
 
@@ -215,7 +208,7 @@ Optional per-area notes. Use sparingly — one file per area, not one per featur
 > session: multi-day, multi-system, or high-blast-radius. See
 > `modules/multi-model-orchestration/` for the full rule.
 
-Driven by a plain spec with a "done when" check: the check, not a plugin, decides when a step is finished. Methodology plugins such as superpowers are optional; the maintainer no longer uses it, because its plans did not help and it limited the model ([maintainer note](https://github.com/yempik-ai/code-os/blob/main/modules/skills-guide/useful-skills.md#7-superpowers)); the skill names below apply only if one is installed. The flow is:
+Driven by a plain spec with a "done when" check: the check, not a plugin, decides when a step is finished. Methodology plugins such as `superpowers` are retired from the default `code-os` setup ([Retirement Ledger](../skills-guide/useful-skills.md#the-retirement-ledger-what-we-dropped-after-field-use)). The flow is:
 
 1. **Brainstorm** (`superpowers:brainstorming` if installed) — only for creative/open-ended work. Skip if the user hands a clear spec.
 2. **Spec** — write one design doc per subsystem into `docs/superpowers/specs/YYYY-MM-DD-NN-<subsystem>-design.md`. Each spec: Problem, Non-goals, Architecture (ASCII diagram), Interfaces, Tests, and a "done when" check (the command that passes).
@@ -228,58 +221,13 @@ Each spec/plan filename is date-prefixed so the directory reads as a timeline.
 
 ---
 
-## 5. `AGENTS.md` and the GitNexus block
+## 5. `AGENTS.md` and `CLAUDE.md` parity
 
-`AGENTS.md` contains **only** the auto-managed GitNexus block (with the `<!-- gitnexus:start -->` / `<!-- gitnexus:end -->` delimiters) so non-Claude agents that honour `AGENTS.md` get the same rules. `CLAUDE.md` does not repeat it: its `@AGENTS.md` line imports the file. When a `CLAUDE.md` exists, Claude Code does not read `AGENTS.md` on its own, so the import is required ([memory: AGENTS.md](https://code.claude.com/docs/en/memory#agents-md)). If `npx gitnexus analyze` writes the block into `CLAUDE.md` again, delete that copy.
+Keep **one** authoritative instruction file at the repository root (`AGENTS.md`) and symlink `CLAUDE.md -> AGENTS.md` (or use a single `@AGENTS.md` import line inside `CLAUDE.md` on filesystems where symlinks are inconvenient). Never maintain two separate copies of repo rules across Claude Code, Codex, and Gemini.
 
-Until GitNexus is installed (deferred, §12), `AGENTS.md` holds a placeholder and §8.2 falls back to the language server or `git grep`.
+Keep the file concise and hand-owned. Following the Trust Pyramid, push every mechanical invariant down into strict types, linters, tests, and hooks rather than piling rules into markdown prose.
 
-Project skills are documented at one level, `.claude/skills/<skill-name>/SKILL.md` ([skills](https://code.claude.com/docs/en/skills)). The block below reads the GitNexus skill files by path, so the nested `.claude/skills/gitnexus/` layout works as files to read; to invoke them as `/` skills, install them flat.
-
-Canonical content of the block (substitute `<repo>` and the stats from `.gitnexus/meta.json`):
-
-```markdown
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
-
-This project is indexed by GitNexus as **<repo>** (<N> symbols, <M> relationships, <K> execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
-
-> If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
-
-## Always Do
-- **MUST run impact analysis before editing any symbol.** Run `gitnexus_impact({target: "symbolName", direction: "upstream"})` and report blast radius to the user.
-- **MUST run `gitnexus_detect_changes()` before committing** to verify scope.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk.
-- Use `gitnexus_query({query: "concept"})` to find execution flows instead of grepping.
-- Use `gitnexus_context({name: "symbolName"})` for full symbol context.
-
-## Never Do
-- NEVER edit a function/class/method without running `gitnexus_impact` on it first.
-- NEVER ignore HIGH or CRITICAL risk warnings.
-- NEVER rename symbols with find-and-replace — use `gitnexus_rename`.
-- NEVER commit without running `gitnexus_detect_changes()`.
-
-## Resources
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/<repo>/context`   | Codebase overview, check index freshness |
-| `gitnexus://repo/<repo>/clusters`  | All functional areas |
-| `gitnexus://repo/<repo>/processes` | All execution flows |
-| `gitnexus://repo/<repo>/process/{name}` | Step-by-step execution trace |
-
-## CLI
-| Task | Read this skill file |
-|------|---------------------|
-| "How does X work?"           | `.claude/skills/gitnexus/gitnexus-exploring/SKILL.md` |
-| "What breaks if I change X?" | `.claude/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
-| "Why is X failing?"          | `.claude/skills/gitnexus/gitnexus-debugging/SKILL.md` |
-| Rename / extract / refactor  | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
-| Tools, schema reference      | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` |
-| Index / status / wiki CLI    | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md` |
-<!-- gitnexus:end -->
-```
-
-**Initial indexing:** after first install, run `npx gitnexus analyze` at repo root. This creates `.gitnexus/lbug` (the graph DB) and `.gitnexus/meta.json`. Add `.gitnexus/lbug` to `.gitignore`; commit `.gitnexus/meta.json`.
+*Historical note:* earlier revisions of this spec reserved `AGENTS.md` for an auto-managed GitNexus block. GitNexus is retired from `code-os`; use your language server (`typescript-lsp`, `pyright`, `gopls`, `rust-analyzer`) and `git grep` for caller and impact analysis (§8.2).
 
 ---
 
@@ -396,59 +344,27 @@ Add a server only when the repo earns it (§12). Configure it at project scope (
 
 | MCP | Purpose | When to use |
 |---|---|---|
-| **gitnexus** | Code-graph intelligence (impact, context, rename, detect_changes). | Before every non-trivial edit; before commit. |
-| **context7** | Live library documentation. | Anytime a library/framework/SDK/CLI is involved. Prefer over web search for docs. |
-| **github** | Read/write GitHub (issues, PRs, checks). Auth via `github__authenticate`. | Opening/commenting PRs and issues. |
+| **github** | Read/write GitHub (issues, PRs, checks) beyond `gh` CLI. | Opening/commenting PRs and issues when API access adds value. |
 | **chrome-devtools** | Chrome automation for perf, a11y, LCP debugging, screenshots. | Frontend verification, performance work. |
-| **playwright** | Headless browser automation. | E2E smoke tests, visual checks. |
-| **sourcegraph** | Cross-repo code search. | Looking for patterns beyond this repo. |
+| **playwright** | Headless browser automation (desktop and mobile 390px visual QA). | E2E smoke tests, visual checks (when not using T3 Code's native preview). |
 | **supabase** (optional) | Postgres/Auth/Edge functions. | Only if the target uses Supabase. |
 | **prisma** (optional) | Prisma migrate / studio. | Only if the target uses Prisma. |
 
 Document in the target repo's `RUNBOOK.md` which MCPs are required and which are optional.
 
-### 7.2 Skills (superpowers + gitnexus + domain)
+### 7.2 Skills (shared engineering workflows and domain skills)
 
-**Superpowers process skills (optional).** The harness works without them: §4 and §8 name the plain step each skill supports. Install the plugin if you want its methodology; the maintainer no longer uses it, because its plans did not help and it limited the model ([maintainer note](https://github.com/yempik-ai/code-os/blob/main/modules/skills-guide/useful-skills.md#7-superpowers)).
-- `superpowers:using-superpowers` — auto-loaded session start.
-- `superpowers:brainstorming` — before any creative/open-ended work.
-- `superpowers:writing-plans` — turning a spec into an ordered plan.
-- `superpowers:executing-plans` — executing a written plan in a separate session.
-- `superpowers:subagent-driven-development` — executing plans via parallel subagents.
-- `superpowers:test-driven-development` — TDD discipline.
-- `superpowers:systematic-debugging` — any bug or test failure.
-- `superpowers:verification-before-completion` — never claim done without evidence.
-- `superpowers:requesting-code-review` / `code-review:code-review` — before merging.
-- `superpowers:receiving-code-review` — when absorbing feedback.
-- `superpowers:finishing-a-development-branch` — deciding merge/PR/cleanup.
-- `superpowers:using-git-worktrees` — for isolated multi-branch work.
-- `superpowers:dispatching-parallel-agents` — 2+ independent tasks.
-- `superpowers:writing-skills` — when extending the skill library.
+Shared delivery, review, and continuation skills live in your global policy repo and link into both `~/.claude/skills/` and `~/.agents/skills/` ([`modules/global-policy/`](../global-policy/index.md)): `file-pr`, `full-stop`, `full-send`, `council`, `sol-loop`, `leaving-pr-comments`, `catch-up`, `modernize`, and `takeover`.
 
-**GitNexus skills (deferred, §12; installed under `.claude/skills/gitnexus/` once GitNexus is):**
-- `gitnexus-exploring` — "how does X work?"
-- `gitnexus-impact-analysis` — "what breaks if I change X?"
-- `gitnexus-debugging` — "why is X failing?"
-- `gitnexus-refactoring` — rename/extract/split/move.
-- `gitnexus-pr-review` — pre-merge risk assessment.
-- `gitnexus-cli` — index/status/clean/wiki.
-- `gitnexus-guide` — tools + schema reference.
+Heavy methodology and code-graph plugins (`superpowers`, `gitnexus`, `claude-mem`, `context7`) are retired from the default setup; see [`modules/skills-guide/useful-skills.md`](../skills-guide/useful-skills.md) for the full retirement rationale.
 
-**Domain / optional skills:**
-- `graphify` — input → knowledge graph (HTML + JSON + audit). Trigger `/graphify`. Useful for turning briefing files into an explorable graph before planning.
-- `frontend-design:frontend-design` — when building UI.
-- `chrome-devtools-mcp:*` — perf/a11y.
-- `claude-api` — when the repo builds on Claude.
-- `supabase-postgres-best-practices` — Postgres design.
-- `skill-creator:skill-creator` — to add repo-local skills.
-- `claude-md-management:claude-md-improver` — periodic CLAUDE.md audit.
-- `claude-md-management:revise-claude-md` — pull session learnings back into CLAUDE.md.
-- `fewer-permission-prompts` — scan transcripts and allowlist common read-only commands.
-- `update-config` — any `settings.json` change.
-- `loop` / `schedule` — recurring and scheduled work.
-- `ralph-loop:ralph-loop` — long-horizon self-driven iteration.
+**Optional domain skills (install only at project scope when earned):**
+- `frontend-design:frontend-design` (when building UI)
+- `chrome-devtools-mcp:*` (perf and accessibility)
+- `supabase-postgres-best-practices` (Postgres schema and RLS design)
+- `skill-creator:skill-creator` (drafting repo-local skills)
 
-Skills are triggered by the Skill tool with the exact name. Never invent names.
+Skills are triggered by exact name. Never invent skill names.
 
 ---
 
@@ -456,22 +372,15 @@ Skills are triggered by the Skill tool with the exact name. Never invent names.
 
 ### 8.1 Session start (rehydration)
 
-1. Read `CLAUDE.md` top to bottom.
+1. Read `AGENTS.md` (and `CLAUDE.md` if separate) top to bottom.
 2. Read `docs/agent-memory/PROGRESS.md` — find the last non-COMMIT `DONE`/`STUB` line; that is the current milestone.
 3. Read `docs/agent-memory/BLOCKERS.md` — know what is deferred.
 4. Read the most recent plan in `docs/superpowers/plans/` — resume from the first non-completed step.
-5. If any GitNexus tool reports "stale index", run `npx gitnexus analyze` and re-read `meta.json` stats.
-6. Only then do anything else.
+5. Only then do anything else.
 
 ### 8.2 Before editing any symbol
 
-Without GitNexus (deferred, §12): list every call site with the language server or `git grep -n '<symbol>'`, classify the risk (§17.13), and rename with the language server or IDE refactoring, never text replace. With GitNexus installed:
-
-- Run `mcp__gitnexus__impact({ target: "<symbol>", direction: "upstream" })`.
-- Report blast radius (direct callers, affected processes, risk level) to the user.
-- If risk is **HIGH** or **CRITICAL**, warn and request confirmation (or, in auto mode, only proceed on low-risk changes).
-- For rename/extract, use `mcp__gitnexus__rename` — never find-and-replace.
-- For architecture exploration, prefer `mcp__gitnexus__query` / `mcp__gitnexus__context` over grep.
+List every call site with the language server (`typescript-lsp`, `pyright`, `gopls`, `rust-analyzer`) or `git grep -n '<symbol>'`, classify the blast radius (§17.13), and rename with the language server or AST-aware tooling rather than blind text replacement.
 
 ### 8.3 TDD per subsystem
 
@@ -485,7 +394,7 @@ Without GitNexus (deferred, §12): list every call site with the language server
 
 - One commit per subsystem (not per file).
 - Meaningful message following repo convention: `<type>(<scope>): <subject>`.
-- Before commit: read `git diff --staged` (and run `mcp__gitnexus__detect_changes()` if GitNexus is installed) and confirm scope matches intent.
+- Before commit: read `git diff --staged` and confirm scope matches intent.
 - The `log_commit_to_progress.sh` hook appends the commit to `PROGRESS.md`. The agent does **not** also write a `COMMIT` line by hand.
 - Optional: write a `DONE` line to `PROGRESS.md` when closing a subsystem milestone larger than one commit.
 
@@ -511,11 +420,11 @@ Before ever saying "done" or "works":
 
 The harness may compact the conversation at any point. The survival protocol:
 
-1. Project-root `CLAUDE.md` (with its `@AGENTS.md` import), unscoped `.claude/rules/` and auto memory are re-injected automatically. Nested `CLAUDE.md` files and path-scoped rules return only when Claude touches a matching file again; instructions given only in chat survive only as the summary ([what survives compaction](https://code.claude.com/docs/en/context-window#what-survives-compaction)). Before a planned compaction, append the checkpoint to `PROGRESS.md`, commit, then run `/compact <focus>` (e.g. `/compact keep plan step 4, the failing test name and the open decision`).
+1. Project-root `CLAUDE.md` (and `AGENTS.md`) and unscoped `.claude/rules/` re-inject automatically after compaction. Built-in auto-memory stays disabled so versioned repo files remain the sole source of truth ([what survives compaction](https://code.claude.com/docs/en/context-window#what-survives-compaction)). Before a planned compaction, append the checkpoint to `PROGRESS.md`, commit, then run `/compact <focus>`.
 2. Reload `PROGRESS.md` — pick up at the last `DONE` / `STUB`.
 3. Reload `BLOCKERS.md`.
 4. If mid-plan, reload the current plan file and resume at the first non-completed step.
-5. If mid-edit, run `git diff` to see uncommitted work (and `mcp__gitnexus__detect_changes()` if GitNexus is installed) to see affected scope.
+5. If mid-edit, run `git diff` to see uncommitted work and affected scope.
 
 ### 8.8 Long-horizon loops
 
@@ -535,20 +444,11 @@ For autonomous runs that must span hours:
 - Use one git worktree per parallel branch, so workers do not cross-talk: `claude -w <name>` ([worktrees](https://code.claude.com/docs/en/worktrees)) (`superpowers:using-git-worktrees` if installed).
 - Dispatch parallel subagents for 2+ independent tasks, with disjoint files per worker (`superpowers:dispatching-parallel-agents` if installed).
 
-### 8.9 Claude auto-memory (global, per machine)
+### 8.9 Why built-in auto-memory is disabled
 
-Separate from the repo. Claude writes persistent facts into `~/.claude/projects/<slug>/memory/`:
+Built-in per-machine auto-memory (`~/.claude/projects/<slug>/memory/` in Claude Code and Codex's memory store) is local to one machine and one harness, invisible to git diffs, and silently drifts out of date when you work across Claude Code, Codex, and Gemini.
 
-- `MEMORY.md` (index, one-line entries). Only the first 200 lines or 25 KB, whichever comes first, load at session start; topic files load on demand ([auto memory](https://code.claude.com/docs/en/memory#auto-memory)).
-- Auto memory is machine-local and shared by all worktrees of the repo; it is absent on other machines, in cloud sessions and for teammates. Anything the team needs goes in the repo.
-- Individual memory files with frontmatter (`name`, `description`, `type` ∈ {user, feedback, project, reference}).
-
-Rules (from the harness system prompt, summarized):
-- Save user facts, feedback (corrections AND validated choices), project facts with Why/How-to-apply, and pointers to external systems.
-- Do NOT save: derivable code patterns, git history, debug recipes, CLAUDE.md content, ephemeral task state.
-- Update or remove memories that go stale. Verify before acting on memory claims about specific files/functions.
-
-The setup-agent does not need to write any memory files proactively; it just needs to make sure the directory exists and not confuse memory with repo-local knowledge.
+Turn both off globally (`autoMemoryEnabled: false` + `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in `~/.claude/settings.json`; `[features] memories = false` and `[memories] use_memories = false, generate_memories = false` in `~/.codex/config.toml`). Durable repository facts belong in versioned repo docs (`docs/internals/`, `docs/operations/`, `docs/agent-memory/`). Cross-project judgment belongs in your synced global policy repo ([`modules/global-policy/`](../global-policy/index.md)).
 
 ---
 
@@ -572,25 +472,22 @@ Execute in order. Commit after each step with a meaningful message.
 
 1. **Create base layout.** Ensure `docs/{briefing-files,agent-memory,superpowers/{specs,plans}}` and `.claude/hooks` exist. Commit.
 2. **Seed agent-memory files.** Create `PROGRESS.md`, `DECISIONS.md`, `BLOCKERS.md`, `VERSIONS.md`, `STACK.md` with the headers from §3 but empty bodies. Commit.
-3. **Write `CLAUDE.md`.** Use the template in §2, ending with the `@AGENTS.md` line. Populate non-negotiables from the target project's brief. Commit.
-4. **Write `AGENTS.md`.** Contains only the `<!-- gitnexus:start -->…<!-- gitnexus:end -->` placeholder for now. Commit.
+3. **Write `AGENTS.md` and link `CLAUDE.md`.** Use the template in §2. Populate non-negotiables from the target project's brief and symlink `CLAUDE.md -> AGENTS.md` (or add a single `@AGENTS.md` import in `CLAUDE.md`). Commit.
+4. **Seed domain docs.** Create `docs/README.md`, `docs/internals/00-glossary.md`, `docs/operations/`, and `docs/archive/` (t3code-style structure). Commit.
 5. **Install hook scripts.** Copy/write the five scripts into `.claude/hooks/`, `chmod +x`. Write `.claude/settings.json` from §6.1, every command starting with `${CLAUDE_PROJECT_DIR}/`. Adapt path globs in `remind_tests_on_stop.sh` to the target's language (Python / Node / Go / etc.). Commit.
-6. **Deferred (§12): install GitNexus skill files** — only when the repo earns it. Seven files under `.claude/skills/gitnexus/*/SKILL.md`. Copy from the official GitNexus skill pack (or a reference repo where they already exist) — they are stack-agnostic. Commit.
-7. **Deferred (§12): index with GitNexus** — only when the repo earns it. Run `npx gitnexus analyze` at repo root. Read `.gitnexus/meta.json` for the `(nodes, edges, processes)` stats. Fill those numbers into the GitNexus block in `AGENTS.md` (not `CLAUDE.md`, which imports it). Add `.gitnexus/lbug` to `.gitignore`. Commit.
-8. **Deferred (§12): provision MCP servers** — only when the repo earns them, and only the servers this repo needs, at project scope (`.mcp.json`) or local scope (§7.1). Verify each responds. List required ones in `RUNBOOK.md`.
-9. **Verify hooks fire.** Make a no-op commit; confirm `PROGRESS.md` gained a `COMMIT` line. Test the gate by piping sample JSON into the script, not by running a dangerous command: `printf '%s' '{"tool_input":{"command":"git push --force origin main"}}' | .claude/hooks/block_dangerous_bash.sh` must print a `deny` object; `{"tool_input":{"command":"git status"}}` must print nothing and exit 0; `{"stop_hook_active":true}` piped into `remind_tests_on_stop.sh` must exit 0 with no output; `session_start_rehydrate.sh` must print the reminder; `{"trigger":"manual"}` piped into `precompact_save.sh` must append a checkpoint block and print the summary instructions (revert that test block). In a new session, `/hooks` lists the five hooks under project settings ([hooks guide](https://code.claude.com/docs/en/hooks-guide)). Commit.
-10. **Record versions.** Run the language toolchain's version commands (`python --version`, `node --version`, `uv --version`, `pnpm --version`, Docker image tags from `docker-compose.yml`) and populate `VERSIONS.md`. Commit.
-11. **Draft the first plan** against the user's current goal (`superpowers:writing-plans` if installed). Output `docs/superpowers/plans/YYYY-MM-DD-<milestone>-plan.md`, each step with its "done when" check. Commit.
-12. **Write `RUNBOOK.md`.** Per §9. Commit.
-13. **Session handoff.** Write a `DONE` line to `PROGRESS.md` summarizing the setup. Open the first plan for the next (or same) agent.
+6. **Deferred (§12): provision MCP servers** only when the repo earns them, and only the servers this repo needs, at project scope (`.mcp.json`) or local scope (§7.1). Verify each responds. List required ones in `RUNBOOK.md`.
+7. **Verify hooks fire.** Make a no-op commit; confirm `PROGRESS.md` gained a `COMMIT` line. Test the gate by piping sample JSON into the script, not by running a dangerous command: `printf '%s' '{"tool_input":{"command":"git push --force origin main"}}' | .claude/hooks/block_dangerous_bash.sh` must print a `deny` object; `{"tool_input":{"command":"git status"}}` must print nothing and exit 0; `{"stop_hook_active":true}` piped into `remind_tests_on_stop.sh` must exit 0 with no output; `session_start_rehydrate.sh` must print the reminder; `{"trigger":"manual"}` piped into `precompact_save.sh` must append a checkpoint block and print the summary instructions (revert that test block). In a new session, `/hooks` lists the five hooks under project settings ([hooks guide](https://code.claude.com/docs/en/hooks-guide)). Commit.
+8. **Record versions.** Run the language toolchain's version commands (`python --version`, `node --version`, `uv --version`, `pnpm --version`, Docker image tags from `docker-compose.yml`) and populate `VERSIONS.md`. Commit.
+9. **Draft the first plan** against the user's current goal. Output `docs/superpowers/plans/YYYY-MM-DD-<milestone>-plan.md`, each step with its "done when" check. Commit.
+10. **Write `RUNBOOK.md`.** Per §9. Commit.
+11. **Session handoff.** Write a `DONE` line to `PROGRESS.md` summarizing the setup. Open the first plan for the next (or same) agent.
 
 Acceptance for the setup itself:
 
-- `git log` shows 10+ meaningful commits from steps 1-13.
-- `CLAUDE.md`, `AGENTS.md`, `RUNBOOK.md`, the five `docs/agent-memory/*.md` files seeded in step 2, `.claude/settings.json` and five hook scripts all exist (plus the seven GitNexus `SKILL.md` files and `.gitnexus/meta.json` once GitNexus is installed).
+- `git log` shows clean, meaningful commits from steps 1-11.
+- `AGENTS.md`, `CLAUDE.md`, `RUNBOOK.md`, `docs/README.md`, `docs/internals/00-glossary.md`, the five `docs/agent-memory/*.md` files seeded in step 2, `.claude/settings.json` and five hook scripts all exist.
 - A trivial commit triggers a new line in `PROGRESS.md` (hook verified).
 - In a new session, `/context all` lists `CLAUDE.md` under **Memory files** ([memory](https://code.claude.com/docs/en/memory)).
-- Once GitNexus is installed: `mcp__gitnexus__context` returns non-empty stats for the repo.
 - `docs/superpowers/plans/` has at least one plan ready to execute.
 
 ---
@@ -600,15 +497,15 @@ Acceptance for the setup itself:
 | Risk | Mitigation |
 |---|---|
 | Agent forgets project goals after compaction | `CLAUDE.md` re-injected from disk after compaction; `PROGRESS.md` + `BLOCKERS.md` rehydrate state. |
-| Agent breaks callers silently | Call-site check precedes edits (§8.2); with GitNexus, `gitnexus_impact` MUST precede edits and `gitnexus_detect_changes` MUST precede commits. |
+| Agent breaks callers silently | Call-site check precedes edits (§8.2) using language server (LSP) or `git grep`; typecheck + focused tests gate commits. |
 | Agent runs `rm -rf /` or `git push --force` | PreToolUse hook blocks the known dangerous forms. |
 | Agent claims "done" without running tests | Verification rule (§8.6) + Stop hook that sends Claude back to run the tests. |
 | Commit history drifts from progress | PostToolUse hook auto-appends every commit to `PROGRESS.md`. |
-| Agent stalls indefinitely on a hard subsystem | 30-min blocker rule → stub + `BLOCKERS.md` entry + move on. |
+| Agent stalls indefinitely on a hard subsystem | 30-min blocker rule -> stub + `BLOCKERS.md` entry + move on. |
 | Subsystems grow into one unmanageable mega-commit | Commit-per-subsystem rule + plan steps capped at 30-90 min. |
-| Library guidance is out of date | Prefer Context7 MCP over web search or training-data recall. |
+| Library guidance is out of date | Check official release notes and `npm view` / lockfiles before pinning. |
 | Skills invented from memory don't actually exist | Only invoke skills listed in the live skill index; never guess names. |
-| Claude auto-memory drifts from reality | Verify file/function existence before acting on a memory; update stale entries on encounter. |
+| Hidden per-harness memory drifts from reality | Disable built-in auto-memory globally (§8.9); versioned repo docs own truth. |
 | Docker image or dep pin looks fine but container/process is unhealthy | Read the container's / process's **own** error log before the orchestrator's logs — OS-layer warnings are often red herrings. Record the failure + resolution in `BLOCKERS.md` + `RUNBOOK.md § Known issues`. |
 
 ---
@@ -632,13 +529,12 @@ Record the pinned tags + rationale in `VERSIONS.md § Infrastructure images`.
 
 ## 12. What NOT to install
 
-- Do not add memory files for code patterns, architecture, or git history — those belong in `STACK.md` / `DECISIONS.md` / `git log`, not Claude auto-memory.
+- Do not enable built-in Claude or Codex auto-memory (§8.9). Durable repo facts belong in versioned docs (`docs/internals/`, `docs/operations/`, `docs/agent-memory/`).
 - Do not commit `.claude/settings.local.json` (per-machine permissions).
-- Do not commit `.gitnexus/lbug` (large binary; regenerate locally).
-- Do not add speculative skills "in case we need them later" — skill bloat hurts skill selection accuracy.
-- Do not install GitNexus, MCP servers or methodology plugins on Day 1. Each is deferred until the repo earns it (for GitNexus: stable, ≥5k LoC of real code), then added with only what this repo needs (§7.1, §10 steps 6-8).
-- Do not copy briefing-files from another project — briefings are project-specific.
-- Do not write `COMMIT` lines by hand in `PROGRESS.md` — the hook does it.
+- Do not add speculative skills "in case we need them later" (skill bloat degrades tool selection).
+- Do not install retired or speculative heavy plugins (GitNexus, Context7, `claude-mem`, `superpowers`, unasked MCP servers). Add narrow-scope MCPs only when the repo clearly earns them (§7.1).
+- Do not copy briefing-files from another project.
+- Do not write `COMMIT` lines by hand in `PROGRESS.md` (the hook writes them).
 
 ---
 
@@ -652,10 +548,8 @@ Record the pinned tags + rationale in `VERSIONS.md § Infrastructure images`.
 - `.claude/hooks/remind_tests_on_stop.sh` (adjust path globs + test command per §6.4)
 - `.claude/hooks/session_start_rehydrate.sh`
 - `.claude/hooks/precompact_save.sh`
-- `.claude/skills/gitnexus/*/SKILL.md` (seven files, once GitNexus is installed)
-- `docs/agent-memory/*.md` **headers only** — empty bodies
-- Structure (not contents) of `CLAUDE.md` §Read-this-first, §Non-negotiables, §Build-order, §Operating-rules, the `@AGENTS.md` line
-- Structure of `AGENTS.md` (just the GitNexus block)
+- `docs/agent-memory/*.md` **headers only** (empty bodies)
+- Structure (not contents) of `AGENTS.md` (and `CLAUDE.md -> AGENTS.md` symlink)
 - This spec itself (`docs/KNOWLEDGE_MGMT_SETUP_SPEC.md`)
 
 **Always project-specific** — must be written fresh against the target repo's actual goals:
@@ -708,10 +602,6 @@ volumes/
 *.pem
 *.key
 secrets/
-
-# === GitNexus index (regenerable; commit only meta.json) ===
-.gitnexus/*
-!.gitnexus/meta.json
 
 # === Generated code (schemas-as-source-of-truth; ignore generated clients) ===
 # Add your codegen output dirs here
@@ -947,26 +837,26 @@ When handing this spec to the agent that will install the system into a new repo
 
 ## 16. Ongoing-use rules (after install, for every future session)
 
-1. **Session 1 of every day:** read `CLAUDE.md` → `PROGRESS.md` → `BLOCKERS.md` → `RUNBOOK.md § Next N hours`. Only then start work.
-2. **Before any edit:** the call-site check of §8.2 (`gitnexus_impact` on the target symbol once GitNexus is installed); warn on HIGH/CRITICAL.
-3. **Before any commit:** read `git diff --staged` (`gitnexus_detect_changes` once GitNexus is installed); run the relevant test tier.
+1. **Session 1 of every day:** read `AGENTS.md` (or `CLAUDE.md`) -> `PROGRESS.md` -> `BLOCKERS.md` -> `RUNBOOK.md § Next N hours`. Only then start work.
+2. **Before any edit:** run the call-site check of §8.2 (language server or `git grep`); warn on HIGH/CRITICAL blast radius.
+3. **Before any commit:** read `git diff --staged` and run the relevant test tier.
 4. **After any commit:** confirm the hook appended to `PROGRESS.md`; write a `DONE` line manually when closing a milestone.
-5. **On any library question:** Context7 MCP first; web search only if Context7 has no entry.
+5. **On any library question:** verify against official release notes, lockfiles, or `npm view` before pinning.
 6. **On any library doc that changed:** update `VERSIONS.md` (and `FRONTEND_NOTES.md` on major framework bumps).
 7. **On any >30-min stall:** stub + `TODO(blocker)` + `BLOCKERS.md` entry + continue.
 8. **On any architectural decision:** new ADR in `DECISIONS.md` with Context / Decision / Consequences.
-9. **Before shipping a milestone:** the §8.6 evidence run (`superpowers:verification-before-completion` if installed); a review of the diff (`code-review:code-review` if installed); append a `DONE` line to `PROGRESS.md`; update `RUNBOOK.md`.
-10. **Periodic maintenance:** `claude-md-management:claude-md-improver` monthly; `npx gitnexus analyze` after large refactors; `fewer-permission-prompts` after every few sessions to reduce prompt noise.
-11. **Per-feature gate (§17.11):** PR is incomplete without spec + plan + test + docs update. Trivial changes flagged with `chore:` prefix; author self-assesses.
-12. **Per-dep gate (§17.12):** before pinning a new dep, Context7 MCP + registry check → `VERSIONS.md` update → ADR if major bump.
+9. **Before shipping a milestone:** run the §8.6 evidence pass, run a cross-family review of the diff, append a `DONE` line to `PROGRESS.md`, and update `RUNBOOK.md`.
+10. **Periodic maintenance:** prune stale prose rules monthly once types, lints, or tests enforce them; remove unused skills and MCPs.
+11. **Per-feature gate (§17.11):** PR is incomplete without verification proof and doc updates where invariants changed.
+12. **Per-dep gate (§17.12):** before pinning a new dep, verify against official docs and registry -> update `VERSIONS.md` -> ADR if major bump.
 13. **Per-mutation gate (§17.1-17.2):** any new write path threads `request_id` and emits an `audit_log` row. Reviewers reject silently-writing code.
-14. **Per-sprint gate (§18.8):** at sprint close, audit this spec against CLAUDE.md's non-negotiables; reconcile divergences.
+14. **Per-sprint gate (§18.8):** at sprint close, audit this spec against `AGENTS.md`'s non-negotiables; reconcile divergences.
 
 ---
 
 ## 17. Production-readiness invariants (past MVP)
 
-Once the repo moves out of "skeleton that compiles" into "real users hit this", a second tier of non-negotiables activates. These are **additive** to the core rules (TDD, commit-per-subsystem, GitNexus-before-edit) and apply uniformly regardless of domain, stack, or deployment target.
+Once the repo moves out of "skeleton that compiles" into "real users hit this", a second tier of non-negotiables activates. These are **additive** to the core rules (focused tests, commit-per-subsystem, call-site check before edit) and apply uniformly regardless of domain, stack, or deployment target.
 
 The spec enforces them by making each one a **pattern with a concrete seat** (file, table, middleware, ADR), not a policy statement. Policy statements without a seat rot.
 
@@ -1147,8 +1037,8 @@ Challenge: "latest stable" is not always right — betas with a specific bug-fix
 
 ### 17.13 Impact analysis threshold
 
-- **Symbols with 0-1 callers**: GitNexus impact optional (blast radius is trivial).
-- **Symbols with 2+ callers**: `gitnexus_impact` mandatory (without GitNexus, list call sites with the language server or `git grep`); log risk level in PR description.
+- **Symbols with 0-1 callers**: trivial blast radius.
+- **Symbols with 2+ callers**: list every call site with the language server (LSP) or `git grep -n` before editing; log risk level in the PR description.
 - **HIGH / CRITICAL risk**: open a `BLOCKERS.md` entry pre-emptively (even if no blocker yet) documenting the rollback plan + user confirmation trail (or, in autonomous mode, the self-imposed gating).
 - Public API, migrations, cross-service contracts, auth, and any persistent write: **always** HIGH by default regardless of caller count.
 

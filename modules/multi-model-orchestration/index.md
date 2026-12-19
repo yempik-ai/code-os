@@ -1,30 +1,21 @@
-# multi-model-orchestration: index
+# Multi-Model Orchestration and Fleet Operations
 
-> **What this module is.** The pattern that changed how code-os works: Claude
-> Code as the durable orchestrator, other CLI agents (Codex today, grok or
-> ollama tomorrow) spawned as disposable subagent workers. One brain that
-> holds context and taste; many hands that burn someone else's meter.
->
-> **Who it's for.** Engineers already running Claude Code on real codebases
-> who want more throughput and a second, uncorrelated perspective without
-> multiplying their own token bill.
+> **Snapshot:** December 2026. Updated from v2's shell-out CLI pattern to the [T3 Code](https://github.com/pingdotgg/t3code) multi-provider control plane, multi-machine fleet lessons from [`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send), and `codex-cli 0.174.0` as the bare-terminal fallback.
 
----
+## What is in here
 
-## What's in here
+| File | What it covers |
+|---|---|
+| [`orchestrating-cli-subagents.md`](orchestrating-cli-subagents.md) | The complete December 2026 orchestration doctrine: T3 Code as control plane, December 2026 model lineup and routing, the "prove it fast, trim it small" handoff, multi-machine fleet and release physics, bounded review loops, why the thin Opus-wrapper pattern is retired, and the standalone bare-terminal CLI runbook (`codex exec` + `claude -p`). |
 
-| File | What it is | Read it when |
-|---|---|---|
-| [`orchestrating-cli-subagents.md`](orchestrating-cli-subagents.md) | The full pattern: when native Claude Code subagents and workflows are enough, roles, model tiering, the run-path convention, the Codex runbook, the wrapper contract for multi-agent fan-out, the failure modes, how to wrap any other CLI, and Claude Code itself as a `claude -p` worker. | You want to run this today. It is the whole module. |
+## Core principles in six lines
 
-## The idea in six lines
-
-1. The orchestrator (Claude Code) owns the session: context, memory, taste, and the final accept/reject call.
-2. Subagents are other vendors' CLI agents run headless: explorers, implementers, reviewers (adversarial or second-opinion).
-3. Each run is three files the orchestrator allocates: a prompt file in, a final-message file out, a log nobody reads unless the run fails.
-4. Ceremony is tiered: most work is one frontier model inline at high effort; the full spec, plan, TDD loop is reserved for work that used to be impossible.
-5. The pattern scales to multi-agent workflows through thin wrapper agents: a cheap model at low effort runs each Codex subagent in the foreground and returns its final message verbatim, so a twelve-agent fan-out's heavy work bills the Codex side — provided that CLI is authenticated against a flat plan, not an API key.
-6. The model is a commodity. The harness, the memory, and the acceptance discipline are what you own.
+1. **Use a real control plane when you can.** [T3 Code](https://github.com/pingdotgg/t3code) runs Claude Code, Codex, and Antigravity (Gemini) side by side with native cross-provider delegation, git worktrees, shared browser preview, and Tailscale-linked remote machines. Keep shell-out CLI subagents only for bare terminals without T3 Code.
+2. **Route by real work, verify against usage.** In December 2026, GPT-6.3 Astra and Gemini 4 Neon handle most daily execution (Neon leads profiling, speed, and copywriting), while Opus 5.5 and Fable 5.2 handle implementation, architecture arguments, diff trimming, and second opinions. Cap routine effort at `high`, and never burn frontier high-effort models on web research.
+3. **Prove one real journey before fanning out.** Validate real auth, quota, publish path, and measurement harness on one end-to-end slice before spawning parallel lanes.
+4. **One release owner per shared target.** Parallel lanes deliver reviewed branches or PRs. One coordinator owns staging merges, the final verification gate, publishing, and production read-back.
+5. **Bound every review loop.** Cross-family review is the cheapest quality lever when constrained: fixed commit SHA, concrete counterexamples, at most one delta recheck. If every round surfaces a new failure sequence, stop patching and write the explicit state machine.
+6. **Own the harness and acceptance bar; swap the model.** Models turn over every quarter. Your verification discipline, worktree hygiene, and explicit contracts compound.
 
 ---
 

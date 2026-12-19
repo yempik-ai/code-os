@@ -1,28 +1,24 @@
 ---
-description: Set up CLI-subagent orchestration in this repo — Claude Code as the orchestrator, other vendors' CLI agents (Codex today, any headless CLI tomorrow) as explorers, implementers, and adversarial reviewers on another plan's meter.
+description: >-
+  Configure multi-provider orchestration with T3 Code control plane, December
+  2026 model lineup, fleet release rules, and bare-terminal CLI subagent
+  fallback (codex exec and claude -p).
 ---
 
 # /code-os:subagents
 
-The user wants their Claude Code session to delegate work to other CLI agents. Your job is to install the conventions, not to over-engineer: this is a few lines in `CLAUDE.md` and a discipline, not an infrastructure project.
+Configure multi-model orchestration for your environment.
 
-Source of truth: [`modules/multi-model-orchestration/orchestrating-cli-subagents.md`](../../../modules/multi-model-orchestration/orchestrating-cli-subagents.md). Read it before acting.
+**Canonical guide:** [modules/multi-model-orchestration/orchestrating-cli-subagents.md](https://github.com/yempik-ai/code-os/blob/main/modules/multi-model-orchestration/orchestrating-cli-subagents.md) (if running inside a local checkout of `yempik-ai/code-os`, read `modules/multi-model-orchestration/orchestrating-cli-subagents.md` directly).
 
-## What you do
+## Steps
 
-1. **Check what's reachable.** `which codex` (and any other agentic CLI the user names). If nothing is installed, say what to install and stop; don't scaffold conventions for tools that aren't there.
-2. **Build the model table with the user.** Ask which flat plans they actually pay for, then write the cost / intelligence / taste table into their `CLAUDE.md` with the rules of application from the module (intelligence beats taste beats cost for anything that ships; taste at 7+ for anything user-facing; bulk work to the cheapest high-intelligence model; escalate without asking; effort capped at high).
-3. **Write the run-path convention into `CLAUDE.md`.** The three-file triple (`<slug>.prompt.md`, `<slug>.final.md`, `<slug>.log`) under a scratch directory, orchestrator as single allocator, unique slugs.
-4. **Copy the runbook commands** for each reachable CLI (write mode and read-only mode for Codex, from the module) including every failure-mode guard: prompt on stdin (or stdin closed), launch from repo root, foreground only with an explicit Bash timeout, trail unread, one worktree per parallel writer.
-5. **State the acceptance discipline once, plainly:** diff read in first person, checks re-run in first person, subagent output is a claim until verified.
-
-## Boundaries
-
-- Keep the `CLAUDE.md` addition short. If it grows past roughly a screen, you are doing it wrong; the module holds the long form, `CLAUDE.md` holds the contract.
-- Do not install wrappers, scripts, or new tools for this. It is shell commands and discipline.
-- The orchestrator keeps the accept/reject call. Never set up a flow where subagent output lands unreviewed.
-- Need the memory harness first? That's [`/code-os:harness`](harness.md). Subagents without the harness work fine for single sessions; across multi-day work, install the harness too.
+1. **Detect the environment.** Check whether the operator runs [T3 Code](https://github.com/pingdotgg/t3code) (recommended control plane) or bare terminals (`which claude`, `which codex`, `codex --version`).
+2. **Inspect existing policy.** Read `~/.agent-policy/GLOBAL.md` (if present) or the repo's `AGENTS.md` / `CLAUDE.md` so you extend existing rules rather than creating a second copy.
+3. **Configure model routing and effort caps.** Ask which subscriptions the operator pays for and write a dated model table capped at `high` effort for routine work (December 2026 baseline: GPT-6.3 Astra default builder and default copywriter, Gemini 4 Neon orchestration/performance specialist and fallback copywriter, Opus 5.5 + Fable 5.2 for architecture/trimming/second opinions, GPT-6.2 Sol tightly scoped). Add the benchmark-and-delete diff-trimming handoff and bounded cross-family review rules.
+4. **Add fleet and release rules.** Include: prove one real journey before fanning out, one release owner per shared target, steer on coordinator / queue on worker, and record temporary resource IDs (worktrees, dev server PIDs, ports) for cleanup.
+5. **Add bare-terminal CLI fallback only if needed.** If running outside T3 Code, add the `codex exec` (verified `codex-cli 0.174.0+`) and `claude -p` scratch-path conventions (`<slug>.prompt.md`, `<slug>.final.md`, `<slug>.log`) and verify one read-only test call. Never install the retired thin Opus-wrapper pattern.
 
 ---
 
-<sub>In produzione, non in slide. · by <b>yempik.</b> · maintained by <b>Simone Bova</b></sub>
+*In produzione, non in slide. · by yempik. · maintained by Simone Bova*
