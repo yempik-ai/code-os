@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: Bova
     given-names: Simone
+    website: "https://simonebova.com"
   - family-names: Zarrelli
     given-names: Raffaele
     website: "https://raffaelezarrelli.com"

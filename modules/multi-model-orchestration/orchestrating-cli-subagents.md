@@ -46,9 +46,9 @@ Rank models by **intelligence, taste, and real subscription cost**, revisiting q
 
 *Note on history vs today's default:* in the earlier [`full-send`](https://github.com/sim0wastaken/full-send) field sessions, Neon led both performance work and copywriting alongside Astra. In our current global policy, Astra is the default copywriter (`medium`) and Neon is the performance specialist and fallback copywriter (`medium`).
 
-### Hard lessons from 253 child threads in 14 days
+### Routing discipline in practice
 
-Measured in [`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send) on one coordinator machine:
+Lessons surfaced across multi-provider runs (documented in [`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send)):
 
 1. **Cap routine effort at `high` and pass effort explicitly.** Never let child tasks silently inherit `xhigh` or `max`. Pass the exact effort flag on every delegation.
 2. **Never burn frontier high-effort models on web research.** Giving a broad "unleash everybody" prompt without staffing rules spawns expensive Opus/Fable jobs for basic web retrieval. Name the model and scope explicitly.
@@ -79,7 +79,7 @@ Adding machines and parallel agents multiplies build capacity. It also exposes e
 ### Four rules learned the hard way
 
 1. **Prove one real end-to-end journey before fanning out.** Before launching parallel lanes on a new integration, runtime, or UI bottleneck, prove one real journey on the target surface first: real authentication, real provider quota, real publish path, and a working measurement harness. Fan-out over broken assumptions multiplies garbage.
-2. **One release owner per shared target.** In [`full-send`](https://github.com/sim0wastaken/full-send), parallel sessions merged into a shared staging environment roughly every 7 minutes while staging took 7 to 10 minutes to deploy. Every new merge cancelled the previous deploy: five cancelled deploys in 31 minutes. The fix is strict ownership:
+2. **One release owner per shared target.** When parallel sessions merge directly into one shared staging environment faster than staging deploys, every new merge cancels the previous rollout and turns parallel work into a deploy pileup. The fix is strict ownership:
    - Parallel lanes deliver **reviewed branches or PRs only**.
    - **One coordinator** owns merging to staging, running the single final verification gate, publishing, and reading back the live result in production.
    - If the deployed SHA moves mid-measurement, discard the stale numbers immediately.
@@ -93,9 +93,9 @@ Adding machines and parallel agents multiplies build capacity. It also exposes e
 - Keep work and personal boundaries strict: if a client or corporate machine cannot accept personal mesh links, exclude it completely.
 - Test a real peer read (project list plus a harmless message) after setup and after restarts.
 
-### Operational cleanup (the orphaned dev-server problem)
+### Operational cleanup (orphaned dev servers and ports)
 
-Automatic git worktree cleanup does not kill background processes started inside deleted folders. A real audit in `full-send` found **nine dev servers still running from worktrees deleted days earlier**.
+Automatic git worktree cleanup removes directories without terminating background processes started inside them. Left untracked, dev servers and port forwards accumulate quietly from folders deleted days earlier.
 
 Record identifiers for every temporary resource created during a task: worktrees, merged branches, port forwards, dev server PIDs, cloud previews, and temporary access grants. Before finishing, verify each PID's command line still belongs to the task and clean up by recorded ID. Never kill blindly by port or process name alone.
 
