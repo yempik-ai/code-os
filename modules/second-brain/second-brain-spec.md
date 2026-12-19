@@ -4,7 +4,7 @@
 > The worked examples below (domain names, entities, ADR figures) are neutral
 > placeholders. Replace them with your own situation when you build your vault.
 
-**Version** 2.4 · **Date** 2026-11-06 · **Status** Implementation-ready · **Source PDF** `second-brain-spec.pdf` (v2.2, 2026-04-19)
+**Version** 2.5 · **Date** 2026-12-19 · **Status** Implementation-ready
 
 **Purpose.** This spec defines a personal knowledge-management system that survives multi-month growth, context compaction, cross-device sync, and context switches across multiple life domains (e.g. employer / startup / freelance / tech-news) — while giving Claude (via Claude Code; claude.ai only once a remote connector exists, §20.6) enough structure to act as a compounding, maintaining librarian rather than a forgetful search tool.
 
@@ -26,6 +26,8 @@ This version (2.3) is also written so that a **non-technical operator** (e.g. a 
 **What changed in v2.3.** Added §A "Human prerequisites" — the non-delegable human steps, collected up front so a non-technical operator hands off to Claude Code cleanly. The companion one-pager `DAY-0-CHECKLIST.md` is the copy-paste-ready artifact for a handoff; §A here is the narrative backup. Rewrote §11 "Sync" to recommend **Obsidian Sync via an Obsidian+ (Obsidian Plus) subscription** as the default for non-technical operators: it collapses the entire cross-device story — desktop, laptop, iPhone, iPad — into toggling one setting inside Obsidian. Syncthing remains the power-user / privacy-max option. Clarified in §A and §10 that these sync steps are human-only (billing + device login) and cannot be done by Claude Code. Claude Code is trusted to write the hook scripts (§8) and vault-local skills (§7.2) from their behavioral specifications — source code is deliberately not pasted into this spec. **Removed MacWhisper as a Day-1 install** — Claude Code now ships with a built-in voice mode that covers desk dictation natively, and external meeting audio is already transcribed by the meeting tool itself (§9.3). A transcription helper gets installed ad-hoc by Claude Code only when a specific recording genuinely needs it. §9.1 and ADR-0008 rewritten accordingly. Marked the whole document as a CEO-readable handoff: prose is self-contained, jargon is expanded on first use.
 
 **What changed in v2.4 (field lessons).** Hooks never leave a tracked file modified (§8). `raw/` and L1 are also protected by permission rules, with their limits stated (§8.1–8.2). Secrets never reach git: `inbox/` is gitignored until ingested, `/ingest` starts with a gate, plugin settings that hold keys are gitignored, and the Obsidian API key never enters the conversation or a tracked file (§3, §10, §14.1). Obsidian Git auto-commit is off. Frontmatter contract, link convention, contradiction callouts and the `/lint` check list are made exact (§3, §5). Every template is specified (§5.7) and every ingested page is linked from the daily note. The reconstruction test replaces line-count targets (§5.8). The Superpowers plugin is optional, not Day 1 (§7.2).
+
+**What changed in v2.5 (December 2026, dual-harness and bounded startup).** `AGENTS.md` points directly to `CLAUDE.md` so Claude Code, Codex, and Gemini share one vault schema. Hook scripts live in byte-identical `.claude/hooks/` and `.codex/hooks/` directories (write guards also parse Codex `apply_patch` headers), and skills mirror across `.claude/skills/` and `.agents/skills/`. A `.githooks/pre-commit` hook enforces `raw/` immutability at git commit time (unchanged moves into `raw/_archive/` excepted), verified by an automated fixture test. `agent-memory/OPEN-THREADS.md` is capped at 120 lines and 8 KB; whole catalogs and archives load on demand only. `TIMELINE.md` example dates use neutral `YYYY-MM` placeholders.
 
 ---
 
@@ -566,10 +568,9 @@ This is the file that makes every Claude session feel like one continuous conver
 Append-only. Single line per event. Scope: life-level things that shape domain context.
 
 ```markdown
-- 2024-11 — Started first freelance engagement (project A, <amount>)
-- 2025-04 — Second freelance engagement closes (project B, <amount>)
-- 2025-10 — Signed <role> at <employer> (1yr contract)
-- 2026-02 — Co-founder conversations with <prospect> begin
+- YYYY-MM - Started first freelance engagement (<project>, <amount>)
+- YYYY-MM - Joined <employer> as <role> (<contract type>)
+- YYYY-MM - Co-founder conversations with <prospect> begin
 - ...
 ```
 
@@ -841,7 +842,7 @@ Each skill is a ~50-200 line `SKILL.md` with a frontmatter header (name, descrip
 
 **Optional add-ons** (install when you hit the need):
 
-- **Superpowers plugin** (`obra/superpowers`) — optional, not Day 1. Adds `/brainstorm`, `/write-plan`, `/execute-plan` and TDD, debugging and verification skills. The vault does not depend on it: plans that must survive sessions live as files in `agent-memory/plans/`. See [useful-skills.md](https://github.com/yempik-ai/code-os/blob/main/modules/skills-guide/useful-skills.md#7-superpowers) for what it is, how to install it, and the maintainer's note on it.
+- **Superpowers plugin** (`obra/superpowers`): retired from the default `code-os` setup; the vault does not depend on it. Plans that must survive sessions live as plain files in `agent-memory/plans/`. See [the Retirement Ledger in useful-skills.md](../skills-guide/useful-skills.md#the-retirement-ledger-what-we-dropped-after-field-use).
 - **Graphify** (`pip install graphifyy`) — when you want a full knowledge graph over `raw/` that you can visualize and query. Run `/graphify ./raw --obsidian --obsidian-dir ~/second-brain/graphify/main --update` weekly.
 - **RAG-Anything** (`pip install raganything`) — when you have ≥20 heavy PDFs (research papers, financial reports, technical docs with equations/figures) and Claude's native reading isn't cutting it.
 - **CLI-Anything** — if/when you need Claude to drive a specific app without a CLI. Not relevant to core KM.
@@ -1081,16 +1082,17 @@ Execute in order. Commit after each step with a meaningful message.
     unset OBSIDIAN_API_KEY
     ```
     Local scope is stored in `~/.claude.json`, not in the vault; a project-scope `.mcp.json` is meant for version control ([MCP scopes](https://code.claude.com/docs/en/mcp)). `~/.claude.json` holds the key **in plain text**: keep that file private and out of any sync or backup you share. Keep another option between the last `--env` and the server name, or the CLI reads the name as one more `KEY=value`. Preferred where your password manager has a CLI: write a project `.mcp.json` with `"OBSIDIAN_API_KEY": "${OBSIDIAN_API_KEY}"` and export the variable from the password manager before you start `claude`. Claude Code expands `${VAR}` in `.mcp.json`, so no file holds the key. Restart Claude Code. Verify: `/mcp` should list `obsidian` with connected status. Ask Claude "list files in my vault"; it should succeed.
-14. **Write the five hook scripts** from their §8 specifications (no source is pasted in this spec): `block_dangerous_writes.sh`, `block_dangerous_bash.sh`, `hot_cache_on_stop.sh`, `session_start_context.sh`, `precompact_save.sh`. Put them in `.claude/hooks/`, `chmod +x`. Show the operator each script before its first run. Write `.claude/settings.json` per §8.1 (hooks and permission rules). Commit: `feat(hooks): install hook pipeline`.
-15. **Verify hooks and permissions.** Start a new session at the vault root first (`claude --permission-mode manual`), so the settings load. Then verify and record each result:
+14. **Write the hook scripts and dual-harness parity** from their §8 specifications: `block_dangerous_writes.sh` (parsing both Claude tool payloads and Codex `apply_patch` headers), `block_dangerous_bash.sh`, `hot_cache_on_stop.sh`, `session_start_context.sh`, and `precompact_save.sh`. Put them in `.claude/hooks/`, mirror byte-identical copies into `.codex/hooks/`, and `chmod +x` both. Show the operator each script before its first run. Wire `.claude/settings.json` per §8.1 and `.codex/hooks.json` for Codex. Also write `AGENTS.md` pointing directly to `CLAUDE.md`, install executable `.githooks/pre-commit` rejecting edits, deletes, or renames under `raw/` (unchanged moves into `raw/_archive/` excepted), activate it (`git config core.hooksPath .githooks` or symlink into `.git/hooks/pre-commit`), and write an automated fixture test script (`test_write_guard.sh` covering raw edit/delete/rename rejection and allowed archive moves). Commit: `feat(hooks): install dual-harness hooks and git pre-commit guard`.
+15. **Verify hooks, permissions, and bounded startup.** Start a new session at the vault root first (`claude --permission-mode manual`), so the settings load. Then verify and record each result:
     1. Append a test entry to `wiki/log.md`, stage it, and commit `ingest(meta): log test`. `git show --stat HEAD` lists `wiki/log.md`; `git status` is clean.
     2. Writing a new file under `raw/` is denied both with the built-in file tools (permission rule + hook) and with an Obsidian MCP write tool (hook).
-    3. Create `inbox/permission-test.md`, then move it to `raw/_archive/permission-test.md` with `mv`. If the move is denied, change the `raw/` rule from `deny` to `ask`, so each archive move asks once. Record the command that works in `CLAUDE.md` (ingestion step 8) and as an ADR. The operator deletes the test file.
-    4. Reading a file under `~/.second-brain-local/` asks for approval.
-    5. Before reading any file, the new session states the `## Current state` line of `wiki/hot.md` when asked. A correct answer proves the SessionStart hook injected it.
+    3. Run the automated fixture test (`test_write_guard.sh`) and confirm it verifies rejection of raw edits, deletes, and renames, acceptance of unchanged moves into `raw/_archive/`, and `apply_patch` payload blocking.
+    4. Create `inbox/permission-test.md`, then move it to `raw/_archive/permission-test.md` with `mv`. If the move is denied, change the `raw/` rule from `deny` to `ask`, so each archive move asks once. Record the command that works in `CLAUDE.md` (ingestion step 8) and as an ADR. The operator deletes the test file.
+    5. Reading a file under `~/.second-brain-local/` asks for approval.
+    6. Before reading any file, the new session states the `## Current state` line of `wiki/hot.md` when asked. Confirm `agent-memory/OPEN-THREADS.md` stays within the 120-line and 8 KB cap.
 
     If any check fails: debug; do not continue until it passes.
-16. **Write the eight vault-local skills** (§7.2). Each ~50-200 lines, following the `SKILL.md` frontmatter format. This is the big work of setup — budget 2-3 hours. Commit after each skill: `feat(skills): add /<skillname>`.
+16. **Write and mirror the eight vault-local skills** (§7.2). Each ~50-200 lines, following the `SKILL.md` frontmatter format, placed in `.claude/skills/` and mirrored into `.agents/skills/` so Claude Code, Codex, and Gemini share identical workflows. Commit after each skill: `feat(skills): add /<skillname>`.
 
 ### Phase 3 — First ingestions (Day 2-3)
 
@@ -1128,6 +1130,9 @@ Execute in order. Commit after each step with a meaningful message.
 - `wiki/index.md`, `wiki/overview.md`, `wiki/log.md`, `wiki/hot.md` all exist and are populated.
 - Every `ingest(` commit in `git log` includes its own `wiki/log.md` entry (`git show --stat`).
 - In a new Claude Code session, before it reads any file, Claude states the `## Current state` line of `wiki/hot.md` when asked. A correct answer proves the SessionStart hook injected it (hook output goes into Claude's context, not onto the screen). `/context all` lists `CLAUDE.md` under Memory files ([memory](https://code.claude.com/docs/en/memory)).
+- `AGENTS.md` points directly to `CLAUDE.md`; `.claude/hooks/` and `.codex/hooks/` are byte-identical; `.claude/skills/` and `.agents/skills/` are mirrored.
+- `.githooks/pre-commit` is executable and active (`core.hooksPath` or `.git/hooks/pre-commit` symlink), and the fixture test passes (rejecting edits, deletes, and renames under `raw/` while allowing unchanged moves to `raw/_archive/`).
+- `agent-memory/OPEN-THREADS.md` is capped at <=120 lines and <=8 KB.
 - The permission results of §10 step 15 are recorded, and the working move command is in `CLAUDE.md`.
 - `git status` is clean after a session ends: no hook left a tracked file modified.
 - `/lint` runs clean (no unexpected orphans, no dead links, no sourceless wiki pages).

@@ -1,19 +1,39 @@
-A collection of AI native tools and platform that allow you to do more than anything else.
+# Useful AI Tools
 
-# Vibiz
-Literally vibe businessing. Extract brand identity, build product/brand knowledge base and generate branded and high quality creatives in bulk. Italian founders. Worth watching.
+A short, opinionated list of AI-native tools worth tracking in December 2026.
 
-# Palmier.io
-Generate, edit and export producton-ready AI videos without leaving the timeline. Basically the Adope product for AI. New startup, worth a look
+## Engineering and agent infrastructure
 
-# Gamma.app
-Overpriced powerpoint presentations - if you have claude, just use claude design?
+### T3 Code ([github.com/pingdotgg/t3code](https://github.com/pingdotgg/t3code))
 
-# Supermetrics MCP
-Connect all data sources to claude via a single MCP
+Multi-provider desktop and remote control plane for running Claude Code, OpenAI Codex, and Antigravity (Gemini) side by side. Provides native cross-provider child delegation, isolated git worktrees, shared browser preview, mobile simulator tooling, and Tailscale-linked remote machines. This is the daily driver behind `code-os` v3 and [`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send).
 
-# Claude Cloud Routines
-Schedule actions that run in the cloud, connected to multiple repos and tools, completely autonomously. There are almost no limits to this. "Can I automate this action that..." -> YES, with claude routines you can literally do that NOW with a couple of prompts.
+### RTK ([github.com/rtk-ai/rtk](https://github.com/rtk-ai/rtk))
 
-# Higgsfield.ai
-The go-to platform for generating AI content with any model. Supercomputer, MCP, CLI and plugins completely destroy the entry barrier for people who have a clear communication vision but lack the hard skills of orchestrating and prompting vision models.
+A token-saving CLI proxy that condenses noisy shell output (`git`, `pnpm`, test runners, `gh`, `grep`) before it floods an agent's context window. Wire it via a Claude Code PreToolUse hook or invoke it explicitly in Codex. Always fall back to `rtk bypass` or plain `/usr/bin/git` and `command grep` when exact, untruncated output is required for safety checks or diffs.
+
+### Claude Cloud Routines
+
+Scheduled and event-driven cloud agent runs wired across repositories and tools. Useful for repeatable, bounded maintenance passes where you explicitly authorize the schedule and review the resulting PRs.
+
+## Creative, video, and data connectors
+
+### Palmier.io
+
+AI-native video generation, editing, and export inside a single timeline. Built for teams shipping production video without bouncing between five disconnected tools.
+
+### Higgsfield.ai
+
+Multi-model image and video generation platform with MCP, CLI, and plugin hooks. Lowers the barrier for engineering and brand teams that need repeatable visual assets from scripts and workflows.
+
+### Vibiz
+
+Brand-identity extraction and bulk branded creative generation backed by a product knowledge base. Worth watching for product-marketing workflows.
+
+### Supermetrics MCP
+
+Single MCP bridge connecting marketing and analytics data sources directly into agent sessions. Apply narrow, read-only scopes when wiring it into any workspace.
+
+---
+
+*In produzione, non in slide. · by yempik. · maintained by Simone Bova*

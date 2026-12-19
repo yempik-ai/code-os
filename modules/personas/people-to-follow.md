@@ -1,17 +1,27 @@
-Here is a list of people to follow, because it's hard to find competent people, but once you find them, you must listen to them.
-The right youtube/instagram/tiktok algorithms can 10x your knowledge without you even realizing. 
-It is important to start following the right people that are always more up to date than you ever could. 
+# People Worth Following
 
-> *Scroll smarter, not harder*
-# Technical people and Engineers
+Most AI commentary recycles press releases and demo clips. The practitioners below ship real systems, break real harnesses, and publish the failure modes before they reach mainstream blogs.
 
-## Andrew Karpathy
-Creator of Vibe Coding. He is a skilled engineer who does not write code anymore because he is amplified by the agents. He does not create "the perfect coding agent" that works every time and "codes like he did". He is able to direct multiple anonymous agents to code like he never could. Think about this subtle difference: AI unlocks what you were never able to do. Thinking that AI can copy paste what you already do causes you to miss out on its true value
+## Theo Browne
 
-## Thoriq (Anthropic) 
-Thoriq (Anthropic): claude code engineer working on the harness. he shares news and tricks first.
+Founder of Ping Labs, creator of [T3 Code](https://github.com/pingdotgg/t3code) and [tstack](https://github.com/t3dotgg/tstack). Theo sits on both sides of the stack: he runs production apps for paying customers and builds multi-provider developer tooling directly on top of Anthropic, OpenAI, and Google APIs. His engineering workflows (`file-pr`, `full-send`, `full-stop`, `council`, `takeover`) and T3 Code's documentation layout directly shaped `code-os` v3.
 
-## Theo
-One of the most self aware engineers. Successful silicon valley engineer and startupper, he talks truthly about AI from the point of view of a builder who can't afford vibe coding to hurt production for his clients. He is the right balance between engineering and innovation. He is not the visionary, but he simply knows how things work because he runs t3code and t3.gg. He knows how OpenAI, Anthropic, SpaceX, xAI and Cursor reason, think, act and productize because he is on the frontline every day, not only as a consumer, but also as a builder and provider.
+## Lauren Tan (`@poteto`)
 
-He says a lot of smart things for people who need to be up-to-date with whatever is happening with AI providers before they hit the consumer markets, because everything hits builders and engineers first.
+Former React Compiler core engineer, engineering leader on the Grok Bot team at xAI, and creator of [`pstack`](https://github.com/cursor/plugins/tree/main/pstack). Her talk [*"All Code Is Slop (Except Mine)"*](https://www.youtube.com/watch?v=O_zcc6Xl12g) and her **Trust Pyramid** frame the exact discipline required to scale agent output without drowning in regressions: push invariants down into codebase architecture, static analysis, runtime verification, and formal checks first, and keep `AGENTS.md` prose as small as possible.
+
+## Andrej Karpathy
+
+Coiner of "vibe coding" and the LLM Wiki pattern that underpins [`modules/second-brain/`](../second-brain/index.md). Karpathy treats agents as parallel anonymous workers directed through structured markdown artifacts and tight feedback loops rather than trying to make one chat window imitate a human typing line by line.
+
+## Thariq Shihipar (`@trq212`)
+
+Core engineer on Anthropic's Claude Code harness. Publishes early, concrete explanations of how compaction, hooks, skills, and tool budgets behave under the hood.
+
+## Sean Goedecke
+
+Staff-level practitioner writing candidly about engineering inside large real-world codebases. His rule that **prompts are technical debt** pushed `code-os` to delete duplicated routing docs, cap instruction files, and retire dead plugins.
+
+---
+
+*In produzione, non in slide. · by yempik. · maintained by Simone Bova*

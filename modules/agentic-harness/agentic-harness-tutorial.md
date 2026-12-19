@@ -63,9 +63,8 @@ Skipping rehydration is the #1 way to waste a session. You'll redo work, contrad
 
 Before Claude edits a function, class, module, or public API:
 
-1. `git grep -n` (or `rg`) for every call site.
-2. If GitNexus is installed (not Day 1), use it for impact analysis — see the §5 AGENTS.md block.
-3. If the change crosses a subsystem boundary or public interface, write the change as a spec + plan first, don't hack it live.
+1. `git grep -n` (or `rg`) and your language server (LSP) for every call site.
+2. If the change crosses a subsystem boundary or public interface, write the change as a spec + plan first rather than hacking it live.
 
 This is the gate that stops "quick fix" from silently breaking three other callers.
 
@@ -102,7 +101,7 @@ The `remind_tests_on_stop.sh` hook fires each time Claude finishes a response. I
 Claude's context is about to fill up, or compaction just happened:
 
 - **If you can predict compaction:** ask Claude to write a `## Compaction checkpoint YYYY-MM-DD HH:MM` block to `PROGRESS.md` naming the last completed step, current step, in-flight decisions, commit, then run `/compact <focus>`. The `precompact_save.sh` hook only adds git state and tells the summary what to keep; it cannot know your decisions.
-- **What reloads by itself:** project-root `CLAUDE.md` (with `AGENTS.md`) and auto memory are re-injected after compaction. Instructions you gave only in chat survive only as the summary ([what survives compaction](https://code.claude.com/docs/en/context-window#what-survives-compaction)).
+- **What reloads by itself:** project-root `CLAUDE.md` (and `AGENTS.md`) re-inject after compaction. Keep built-in auto-memory disabled (`autoMemoryEnabled: false` in Claude Code, `memories = false` in Codex) so versioned repo files stay the sole source of truth ([what survives compaction](https://code.claude.com/docs/en/context-window#what-survives-compaction)). Instructions given only in chat survive only as the compaction summary.
 - **On rehydration:** Claude runs the §8.1 session-start protocol. If `PROGRESS.md` and the active plan disagree on what's done, trust `PROGRESS.md` — it's the ground truth of what shipped.
 - **If mid-step work got summarised away:** the checkpoint line tells you which step was in flight. Claude re-reads the plan's description of that step and resumes. If it's unclear, Claude logs a blocker and asks you.
 

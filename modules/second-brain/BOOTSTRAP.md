@@ -101,7 +101,8 @@ Do not invent any of this. If I decline to answer any item, mark it `[TBD — po
 - **Hooks never leave a tracked file modified** (§8 of the vault spec). After each step `git status` must be clean.
 - **Never silently overwrite a contradiction.** Use the `[!contradiction]` callout pattern (§5.6 of the vault spec) and add to `wiki/contradictions.md`.
 - **Verification before completion.** Before claiming any step done, run the verification named in the plan (`ls`, `cat`, `bash <hook> <stdin>`, synthetic test commit, etc.). Evidence before assertion.
-- **No deferred tools on Day 1.** Do not install any of: the Superpowers plugin (optional, §7.2), `graphify`, `gitnexus`, custom voice-capture pipelines, RAG-Anything, dedicated memory layers (OpenMemory/Supermemory). §15 and §20 of the vault spec explicitly defer these. `graphify` goes in only after the vault has 20+ real sources. `gitnexus` only if a code subdirectory appears later. Push back if any prior session proposed one.
+- **Dual-harness parity and git pre-commit immutability.** Follow §10 steps 14–16: keep `.claude/hooks/` and `.codex/hooks/` byte-identical (write guard parses `apply_patch`), mirror skills across `.claude/skills/` and `.agents/skills/`, wire executable `.githooks/pre-commit` with its fixture test, and keep `agent-memory/OPEN-THREADS.md` within 120 lines and 8 KB.
+- **No deferred or retired tools on Day 1.** Do not install any of: the Superpowers plugin, `graphify`, custom voice-capture pipelines, RAG-Anything, or dedicated memory layers (OpenMemory/Supermemory). §15 and §20 of the vault spec explicitly defer these. Push back if any prior session proposed one.
 
 ## 5. Checkpoints — when to pause and wait for me
 
@@ -166,7 +167,7 @@ This is exactly why §1 of this prompt forced the agent-memory layer to go in fi
 - Any step running >30 min with no forward progress — remind it of the §1.6 stall rule.
 - It asks a question you don't understand — ask it to explain in plain language; it has the full spec context.
 - A command looks destructive (`rm -rf`, `git push --force`, `git reset --hard`) — read the command, ask why. Only proceed if the answer is good.
-- It proposes installing a deferred tool on Day 1 (`graphify`, `gitnexus`, custom voice pipelines, RAG-Anything, dedicated memory layers) — push back. Point it at §15 and §20 of `second-brain-spec.md`.
+- It proposes installing a deferred or retired tool on Day 1 (`graphify`, custom voice pipelines, RAG-Anything, dedicated memory layers). Push back and point it at §15 and §20 of `second-brain-spec.md`.
 - It starts writing `CLAUDE.md` before interviewing you for identity — interrupt. The identity interview must come first.
 - It skips seeding `agent-memory/` and starts on folder layout — interrupt. The knowledge layer goes in first, per §1 of the prompt you pasted. Without it, a compaction mid-setup destroys the session's state.
 

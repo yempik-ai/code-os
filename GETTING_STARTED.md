@@ -1,102 +1,75 @@
-# Getting started
+# Getting Started
 
-`code-os` is six self-contained modules. You don't install all of them. You pick the one that solves the problem in front of you and follow its steps.
-
-Two modules are **setups** (they write files into a repo or a vault and need supervised time), one is a **light setup** (a few conventions in your `CLAUDE.md`), and three are **read-only references** that you open when you need them.
+`code-os` v3 ships seven self-contained modules. Pick the single module that solves the bottleneck in front of you and skip the rest until you need them.
 
 ---
 
-## Not sure where to start? Install the plugin
+## Fastest entry: the Claude Code plugin
 
 In Claude Code:
 
-```text
+```bash
 /plugin marketplace add yempik-ai/code-os
 /plugin install code-os@code-os
 ```
 
-Then run `/code-os:install`, the guided router. It asks what you want and points you at the right place. The plugin ships six commands: the router plus five that go straight to a module if you already know your destination.
+Run `/code-os:install` for a four-question guided router, or jump straight to a specific command:
 
-| Command | What it does |
+| Command | Module it drives |
 |:--|:--|
-| `/code-os:install` | Guided router. Asks what you want, routes you to the right module. |
-| `/code-os:subagents` | Sets up CLI-subagent orchestration: model table, run paths, runbook. |
-| `/code-os:harness` | Drives the agentic-harness install into the current repo. |
-| `/code-os:second-brain` | Drives the second-brain (Obsidian vault) setup. |
-| `/code-os:skills` | Surfaces the curated skills, plugins and MCP guide, plus the security-audit procedure. |
-| `/code-os:stack` | Runs the brief-driven tech-references workflow: reference stack and orchestration patterns into a plan. |
-
-Skip the rest of this page unless you'd rather drive by hand.
-
----
-
-## Multi-model orchestration: start here
-
-*"I want more throughput and second opinions without burning my plan."*
-
-Claude Code can run any other agentic CLI through its shell, the same way it runs `git` or `pnpm`. That turns one session into an orchestrator: it keeps the context, the memory and the final say, while other vendors' CLI agents (Codex today, any headless CLI tomorrow) act as explorers, implementers and adversarial reviewers on their own subscriptions. The module also carries the ceremony-tiering rule that decides when work runs inline on one frontier model and when it earns the full harness loop.
-
-**Time budget:** about 15 minutes. It's conventions in your `CLAUDE.md`, not infrastructure.
-
-1. Read [`modules/multi-model-orchestration/orchestrating-cli-subagents.md`](./modules/multi-model-orchestration/orchestrating-cli-subagents.md). The whole module is one document.
-2. Check you have at least one other agentic CLI installed (`which codex`).
-3. Copy the model table, the run-path convention and the runbook commands into your `CLAUDE.md`, adapted to the plans you actually pay for. Or let `/code-os:subagents` drive it.
-
-**Prerequisites:** Claude Code, plus at least one other agentic CLI on a plan you already own.
-
-## Agentic harness: memory and safety
-
-*"I want Claude Code to behave reliably on my day-job repo across multi-day work."*
-
-Installs survival-kit memory (`docs/agent-memory/`), a spec-to-plan-to-execute scaffold (`docs/superpowers/`) for the work that earns it, five enforcement hooks, and a minimal `CLAUDE.md` you own by hand. Stack-agnostic: Node, Python, Go, Rust, Java, polyglot all work.
-
-**Time budget:** about 10 minutes of your own prep, plus 1 to 2 hours of mostly-idle supervised setup.
-
-1. Read [`modules/agentic-harness/index.md`](./modules/agentic-harness/index.md) for the read order and what gets installed.
-2. Do the human steps in `modules/agentic-harness/DAY-0-CHECKLIST.md` (install Claude Code, make sure the target repo has at least one commit, drop the folder in).
-3. Paste `modules/agentic-harness/BOOTSTRAP.md` into Claude Code at your repo root and supervise, or let `/code-os:harness` drive it.
-4. From Day 2, operate it with `modules/agentic-harness/agentic-harness-tutorial.md`.
-
-**Prerequisites:** Claude Code installed (`curl -fsSL https://claude.ai/install.sh | bash`, the native installer that auto-updates; Homebrew, WinGet and npm alternatives in the [setup docs](https://code.claude.com/docs/en/setup)), a git repo with at least one commit, a bash shell.
-
-## Second brain: Obsidian knowledge vault
-
-*"I want a durable second brain that ingests sources and stays coherent over time."*
-
-An Obsidian vault driven by Claude Code: three-layer architecture (immutable raw, then a Claude-owned wiki, then a fixed schema), vault-local slash commands, enforcement hooks, cross-device sync. You ingest sources; Claude links and synthesises.
-
-**Time budget:** about 45 to 60 minutes of your own prep, plus 2 hours of supervised setup.
-
-1. Read [`modules/second-brain/index.md`](./modules/second-brain/index.md) for the read order.
-2. Do the human steps in `modules/second-brain/DAY-0-CHECKLIST.md` (accounts, Homebrew, Node, Python, Claude Code, Obsidian and community plugins, macOS Full Disk Access, a private GitHub remote, sync).
-3. Paste `modules/second-brain/BOOTSTRAP.md` into Claude Code and supervise, or let `/code-os:second-brain` drive it.
-4. Operate it day to day with `modules/second-brain/second-brain-tutorial.md` and its eight slash commands (`/today`, `/ingest`, `/query`, `/crystallize`, `/weekly-review`, `/tech-digest`, `/new-domain`, `/lint`).
+| `/code-os:install` | Guided router across all seven modules. |
+| `/code-os:policy` | Synced `agent-policy` SSoT repo (`GLOBAL.md` + 3 adapters + `sync.sh`), auto-memory off, and nine shared workflow skills. |
+| `/code-os:subagents` | T3 Code multi-provider routing, fleet release rules, and bare-terminal CLI subagent fallback (`codex exec` / `claude -p`). |
+| `/code-os:harness` | Drop-in repository harness: `AGENTS.md` + `CLAUDE.md` parity, domain `docs/`, five verified hooks, and optional survival kit. |
+| `/code-os:second-brain` | Dual-harness Obsidian knowledge vault with `.githooks/pre-commit` immutability guards. |
+| `/code-os:skills` | Token-cost check, Retirement Ledger audit, and plugin security audit. |
+| `/code-os:stack` | Brief-driven architecture and stack plan grounded in `modules/tech-references/`. |
 
 ---
 
-## The reference modules (read, no setup)
+## Manual paths (by goal)
 
-- **Skills and plugins:** [`modules/skills-guide/useful-skills.md`](./modules/skills-guide/useful-skills.md). A guide with a point of view to the plugins, MCP servers and workflows worth installing on top of Claude Code (what, why, when, for whom, how), plus a procedure to vet third-party plugins for prompt injection. Install à la carte. Plugin shortcut: `/code-os:skills`.
-- **Tech references:** [`modules/tech-references/index.md`](./modules/tech-references/index.md). A generalized reference stack, an adversarially-verified tool-orchestration compendium, vendor-neutral production patterns, and a brief-driven workflow that turns them into a plan. Every public claim carries a named source or a pinned version, and the snapshots are dated, so re-verify before you pin anything. Plugin shortcut: `/code-os:stack`.
-- **AI tools and people:** [`modules/ai-tools/useful-ai-tools.md`](./modules/ai-tools/useful-ai-tools.md) and [`modules/personas/people-to-follow.md`](./modules/personas/people-to-follow.md). The AI-native tools worth a look and the practitioners shaping agentic engineering.
+### 1. One global policy across Claude Code, Codex, and Gemini (~15 min)
+
+**Start here** if you use more than one AI coding harness or more than one machine.
+
+1. Read [`modules/global-policy/sync-policy-architecture.md`](./modules/global-policy/sync-policy-architecture.md).
+2. Create a private `agent-policy` repo with `GLOBAL.md`, thin harness adapters, and `sync.sh`.
+3. Disable built-in auto-memory in `~/.claude/settings.json` and `~/.codex/config.toml`.
+4. Link shared `tstack`-inspired workflow skills (`file-pr`, `full-stop`, `full-send`, `council`, `sol-loop`, `leaving-pr-comments`, `catch-up`, `modernize`, `takeover`) and verify zero drift with `bash sync.sh --check`.
+
+### 2. Multi-provider orchestration and fleet rules (~15 min)
+
+1. Read [`modules/multi-model-orchestration/orchestrating-cli-subagents.md`](./modules/multi-model-orchestration/orchestrating-cli-subagents.md).
+2. Install [T3 Code](https://github.com/pingdotgg/t3code) if you want native cross-provider delegation, worktrees, shared preview, and Tailscale-linked remote machines (see [`sim0wastaken/full-send`](https://github.com/sim0wastaken/full-send) for runnable fleet configs).
+3. Copy the dated model table, effort caps (`high` max for routine work), one-release-owner rule, and bounded review rules into your `GLOBAL.md`.
+4. Use §7 of that guide only when operating in bare terminals outside T3 Code.
+
+### 3. Deterministic repo harness (~10 min prep + supervised setup)
+
+1. Read [`modules/agentic-harness/index.md`](./modules/agentic-harness/index.md) and complete [`modules/agentic-harness/DAY-0-CHECKLIST.md`](./modules/agentic-harness/DAY-0-CHECKLIST.md).
+2. Copy `modules/agentic-harness/` into your target repo and launch `claude --permission-mode manual`.
+3. Paste the prompt inside [`modules/agentic-harness/BOOTSTRAP.md`](./modules/agentic-harness/BOOTSTRAP.md), read every hook aloud before approving `.claude/settings.json`, and verify with `/hooks`, `/context all`, and a synthetic commit.
+4. Operate day to day using [`modules/agentic-harness/agentic-harness-tutorial.md`](./modules/agentic-harness/agentic-harness-tutorial.md).
+
+### 4. Dual-harness Obsidian second brain (~45 min prep + supervised setup)
+
+1. Read [`modules/second-brain/index.md`](./modules/second-brain/index.md) and complete [`modules/second-brain/DAY-0-CHECKLIST.md`](./modules/second-brain/DAY-0-CHECKLIST.md).
+2. Paste [`modules/second-brain/BOOTSTRAP.md`](./modules/second-brain/BOOTSTRAP.md) into a supervised session in your private vault repo, install `.githooks/pre-commit` with its fixture test, and register local MCP keys privately outside chat and git.
+3. For a minimal blank starter with verified guard tests, check [`sim0wastaken/full-send/guides/03-vault.md`](https://github.com/sim0wastaken/full-send/blob/main/guides/03-vault.md).
+
+### 5. Prune tools and vet third-party plugins (reference)
+
+Open [`modules/skills-guide/useful-skills.md`](./modules/skills-guide/useful-skills.md) to measure skill context costs, apply the Retirement Ledger, and run the five-step security audit before installing any third-party plugin.
+
+### 6. Grounded tech stack and orchestration brief (reference)
+
+Open [`modules/tech-references/index.md`](./modules/tech-references/index.md) and run the prompt template against `reference-stack.md`, `tool-orchestration-best-practices-and-resources.md`, and `patterns/` to produce `brief-<feature>.md`.
+
+### 7. Tools and practitioners (reference)
+
+Read [`modules/ai-tools/useful-ai-tools.md`](./modules/ai-tools/useful-ai-tools.md) and [`modules/personas/people-to-follow.md`](./modules/personas/people-to-follow.md).
 
 ---
 
-## A note on deferred tools
-
-The setup modules deliberately keep code-intelligence tools, custom memory layers and speculative MCPs off Day 1. They're earned once the repo or vault is stable, not imposed up front. Every tool you add on Day 1 is one you have to debug before you know whether you needed it, so if anything (or anyone) proposes them early, push back.
-
-## Keep it healthy
-
-The harness and the second brain are operated daily through their tutorials, not set and forget. Budget about **10 minutes a day** of discipline:
-
-- **Start of session:** let the harness rehydrate from `docs/agent-memory/` before you start working.
-- **End of session:** log progress, decisions and blockers; don't let work ship "done" without verification.
-- **Second brain:** ingest as you go; run `/weekly-review` and `/lint` to keep the vault from drifting.
-- **Subagents:** re-verify every subagent claim in first person. The acceptance discipline is what makes delegation safe.
-
-That overhead is what makes the system compound instead of resetting every session. It earns its keep on work that spans multiple sessions, not on throwaway scripts.
-
----
-
-<sub>In produzione, non in slide. · by yempik. · maintained by Simone Bova</sub>
+*In produzione, non in slide. · by yempik. · maintained by Simone Bova*

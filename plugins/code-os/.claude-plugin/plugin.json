@@ -1,7 +1,7 @@
 {
   "name": "code-os",
-  "version": "2.0.0",
-  "description": "Make Claude Code reliable on real codebases: multi-model CLI-subagent orchestration, a drop-in agent-memory + safety harness, an Obsidian second brain, a curated skills guide, and a grounded tech-stack brief workflow. Built by yempik. for Claude Code.",
+  "version": "3.0.0",
+  "description": "Multi-provider operating system for shipping production software with AI coding agents: synced global policy and workflows, T3 Code and CLI multi-model orchestration, deterministic repo harness, dual-harness Obsidian second brain, pruned skills guide, and grounded tech references. Built by yempik.",
   "author": {
     "name": "yempik.",
     "url": "https://yempik.com"
@@ -9,15 +9,15 @@
   "homepage": "https://github.com/yempik-ai/code-os",
   "license": "MIT",
   "keywords": [
+    "t3code",
     "claude-code",
-    "multi-model-orchestration",
     "codex-cli",
+    "multi-model-orchestration",
     "agentic-engineering",
-    "agent-memory",
+    "agent-policy",
     "second-brain",
     "knowledge-management",
     "developer-tools",
-    "mcp",
-    "prompt-engineering"
+    "mcp"
   ]
 }

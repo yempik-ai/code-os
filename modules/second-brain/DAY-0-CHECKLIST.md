@@ -132,10 +132,10 @@ For the Obsidian MCP (Phase 2 step 13 of the spec), give me the exact
 `claude mcp add` command; I run it with the key in a separate terminal.
 Never ask me to paste the key into this chat. Everything else is yours.
 
-Deferred tools (the Superpowers plugin, graphify, gitnexus, custom voice
-pipelines, RAG-Anything, memory layers) are not Day-1 work. Install graphify per §20.2 only after
-the vault has 20+ real sources. Install gitnexus only if we later add a
-code subdirectory. Do not propose any deferred tool on Day 1.
+Deferred or retired tools (the Superpowers plugin, graphify, custom voice
+pipelines, RAG-Anything, memory layers) are not Day-1 work. Install graphify
+only if a real need appears after 20+ sources. Do not propose any deferred
+tool on Day 1.
 
 Before writing CLAUDE.md, interview me briefly for: full name, employer
 name + role, startup codename(s) + stage, freelance sectors, partner /
@@ -166,8 +166,9 @@ I know we're aligned, then start Phase 1 step 3.
 - Write `CLAUDE.md`, `AGENTS.md`, `README.md`, `.gitignore`, `.gitattributes`.
 - Write all 10 files in `_templates/` (daily, meeting, person, client, project, wiki-concept, wiki-entity, wiki-source, decision, blocker).
 - Seed `agent-memory/` — all six survival-kit files.
-- Write and install the five hook shell scripts (`block_dangerous_writes.sh`, `block_dangerous_bash.sh`, `hot_cache_on_stop.sh`, `session_start_context.sh`, `precompact_save.sh`) — plus `.claude/settings.json` to wire them.
-- Write the eight vault-local skills (`/ingest`, `/query`, `/lint`, `/today`, `/crystallize`, `/weekly-review`, `/tech-digest`, `/new-domain`).
+- Write and install the five hook shell scripts (`block_dangerous_writes.sh` parsing both Claude payloads and Codex `apply_patch` headers, `block_dangerous_bash.sh`, `hot_cache_on_stop.sh`, `session_start_context.sh`, `precompact_save.sh`) into `.claude/hooks/` and byte-identical copies in `.codex/hooks/`, plus `.claude/settings.json`, `.codex/hooks.json`, executable `.githooks/pre-commit` (active via `core.hooksPath` or symlink), and the automated fixture test (`test_write_guard.sh`).
+- Write the eight vault-local skills (`/ingest`, `/query`, `/lint`, `/today`, `/crystallize`, `/weekly-review`, `/tech-digest`, `/new-domain`) in `.claude/skills/` and mirror them into `.agents/skills/`.
+- Cap `agent-memory/OPEN-THREADS.md` at 120 lines and 8 KB; load full catalogs and archives on demand only.
 - Prepare the Obsidian MCP registration: it gives you a `claude mcp add` command; you run it in a separate terminal with the API key. The key never enters the chat or a tracked file.
 - Write the permission rules (`raw/` protected, every L1 access asks) and verify them, with the hooks, in a fresh session.
 - Seed each domain's `_moc.md` and `_schema.md`.
@@ -192,9 +193,8 @@ I know we're aligned, then start Phase 1 step 3.
 - Custom iPhone voice-capture pipeline (§20.1).
 - RAG-Anything for heavy multimodal PDFs.
 - Dedicated memory layer (OpenMemory / Supermemory).
-- GitNexus — only if you add a code subdirectory.
-- L1 sensitive vault (health, finances) — not a Day-1 concern; Claude Code will set this up when you first have something sensitive enough to warrant it. Passwords and keys never go there: they stay in your password manager.
-- The Superpowers plugin — optional; see [useful-skills.md](https://github.com/yempik-ai/code-os/blob/main/modules/skills-guide/useful-skills.md#7-superpowers).
+- L1 sensitive vault (health, finances): not a Day-1 concern; set this up only when you first have something sensitive enough to warrant it. Passwords and keys stay in your password manager.
+- Retired plugins (Superpowers, GitNexus, Context7): see [useful-skills.md](../skills-guide/useful-skills.md).
 
 ## When to interrupt Claude Code
 
